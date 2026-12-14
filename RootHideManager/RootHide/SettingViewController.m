@@ -1,11 +1,18 @@
 #import "SettingViewController.h"
 #include "AppDelegate.h"
+#import "UIComponent/RHTheme.h"
+#include <math.h>
 #include <sys/mount.h>
 #include <spawn.h>
 
 @interface SettingViewController ()
 
 @property (nonatomic, retain) NSMutableArray *menuData;
+@property (nonatomic, strong) UIView *heroHeaderView;
+@property (nonatomic, strong) RHCardView *heroCard;
+@property (nonatomic, strong) UIImageView *heroIconView;
+@property (nonatomic, strong) CAGradientLayer *heroRainbowLayer;
+@property (nonatomic) CGFloat heroHeaderWidth;
 
 @end
 
@@ -35,7 +42,21 @@
                     @"detailTextLabel": Localized(@"auto blacklist newly installed apps"),
                     @"type": @"switch",
                     @"switchKey": @"whitelistMode",
-                    @"disabled": @YES
+                    @"disabled": @YES,
+                    @"symbol": @"circle.lefthalf.filled",
+                    @"color": RHTheme.accentColor
+                },
+                @{
+                    @"textLabel": Localized(@"Jailbreak Trace Detection"),
+                    @"detailTextLabel": Localized(@"Results show at the top of the Blacklist page"),
+                    @"type": @"switch",
+                    @"status": @([RHDetectionCenter cardEnabled]),
+                    @"action": ^(BOOL on) {
+                        [AppDelegate setDefaults:@(on) forKey:@"detectionCardEnabled"];
+                        [[NSNotificationCenter defaultCenter] postNotificationName:RHDetectionDidChangeNotification object:nil];
+                    },
+                    @"symbol": @"exclamationmark.triangle",
+                    @"color": RHTheme.warningColor
                 },
             ]
         },
@@ -46,7 +67,9 @@
                     @"textLabel": Localized(@"Edit varClean Rules"),
                     @"detailTextLabel": Localized(@"view the rules file in Filza"),
                     @"type": @"url",
-                    @"url": filzaURL.absoluteString
+                    @"url": filzaURL.absoluteString,
+                    @"symbol": @"pencil",
+                    @"color": RHTheme.okColor
                 },
             ]
         },
@@ -58,10 +81,125 @@
     self.navigationController.navigationBar.hidden = NO;
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleInsetGrouped];
     self.tableView.tableFooterView = [[UIView alloc] init];
+    self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
+    self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.separatorColor = RHTheme.separatorColor;
     
     [self setTitle:Localized(@"Settings")];
     
     [self reloadMenu];
+    [self buildHeroHeader];
+}
+
+- (UIImage *)applicationIcon {
+    NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+    NSDictionary *icons = info[@"CFBundleIcons"];
+    NSDictionary *primary = icons[@"CFBundlePrimaryIcon"];
+    NSArray *iconFiles = primary[@"CFBundleIconFiles"];
+    NSString *iconName = iconFiles.lastObject;
+    UIImage *icon = iconName.length ? [UIImage imageNamed:iconName] : nil;
+    if (!icon) icon = [UIImage imageNamed:@"AppIcon"];
+    return icon;
+}
+
+- (void)buildHeroHeader {
+    UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
+    self.heroHeaderView = container;
+    self.heroCard = [[RHCardView alloc] initWithFrame:CGRectZero];
+    self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:self.heroCard];
+
+    UIImage *icon = [self applicationIcon];
+    if (icon) {
+        self.heroIconView = [[UIImageView alloc] initWithImage:icon];
+        self.heroIconView.translatesAutoresizingMaskIntoConstraints = NO;
+        self.heroIconView.contentMode = UIViewContentModeScaleAspectFill;
+        self.heroIconView.clipsToBounds = YES;
+        self.heroIconView.layer.cornerRadius = 15;
+        self.heroIconView.layer.cornerCurve = kCACornerCurveContinuous;
+        [self.heroCard addSubview:self.heroIconView];
+    }
+
+    UILabel *title = [UILabel new];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.text = @"RootHide Manager";
+    title.font = [RHTheme fontOfSize:22 weight:UIFontWeightBold textStyle:UIFontTextStyleTitle2];
+    title.textColor = RHTheme.textColor;
+    title.numberOfLines = 0;
+    title.adjustsFontForContentSizeCategory = YES;
+    UILabel *subtitle = [UILabel new];
+    subtitle.translatesAutoresizingMaskIntoConstraints = NO;
+    NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"";
+    subtitle.text = [NSString stringWithFormat:Localized(@"Version %@"), version];
+    subtitle.font = [RHTheme fontOfSize:15 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+    subtitle.textColor = RHTheme.secondaryTextColor;
+    subtitle.numberOfLines = 0;
+    subtitle.adjustsFontForContentSizeCategory = YES;
+    [self.heroCard addSubview:title];
+    [self.heroCard addSubview:subtitle];
+
+    self.heroRainbowLayer = [CAGradientLayer layer];
+    self.heroRainbowLayer.startPoint = CGPointMake(0, 0.5);
+    self.heroRainbowLayer.endPoint = CGPointMake(1, 0.5);
+    self.heroRainbowLayer.opacity = 0.85;
+    NSMutableArray *rainbowCGColors = [NSMutableArray array];
+    for (UIColor *color in RHTheme.rainbowColors) [rainbowCGColors addObject:(id)color.CGColor];
+    self.heroRainbowLayer.colors = rainbowCGColors;
+    [self.heroCard.layer addSublayer:self.heroRainbowLayer];
+
+    NSMutableArray *constraints = [NSMutableArray array];
+    [constraints addObjectsFromArray:@[
+        [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
+        [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
+        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-12],
+        [title.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:19],
+        [title.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-16],
+        [subtitle.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
+        [subtitle.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
+        [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:4],
+        [subtitle.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-19]
+    ]];
+    if (self.heroIconView) {
+        [constraints addObjectsFromArray:@[
+            [self.heroIconView.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16],
+            [self.heroIconView.centerYAnchor constraintEqualToAnchor:self.heroCard.centerYAnchor],
+            [self.heroIconView.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroCard.topAnchor constant:16],
+            [self.heroIconView.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-16],
+            [self.heroIconView.widthAnchor constraintEqualToConstant:64],
+            [self.heroIconView.heightAnchor constraintEqualToConstant:64],
+            [title.leadingAnchor constraintEqualToAnchor:self.heroIconView.trailingAnchor constant:14]
+        ]];
+    } else {
+        [constraints addObject:[title.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16]];
+    }
+    [NSLayoutConstraint activateConstraints:constraints];
+    self.tableView.tableHeaderView = container;
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self reloadMenu];
+    [self.tableView reloadData];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    UIView *header = self.heroHeaderView;
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (!header || width <= 0) return;
+    header.frame = CGRectMake(0, 0, width, header.frame.size.height);
+    CGSize fitting = [header systemLayoutSizeFittingSize:CGSizeMake(width, UIViewNoIntrinsicMetric)
+                         withHorizontalFittingPriority:UILayoutPriorityRequired
+                               verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
+    if (fabs(header.frame.size.height - fitting.height) > 0.5 || fabs(self.heroHeaderWidth - width) > 0.5) {
+        self.heroHeaderWidth = width;
+        header.frame = CGRectMake(0, 0, width, fitting.height);
+        self.tableView.tableHeaderView = header;
+    }
+    self.heroRainbowLayer.frame = CGRectMake(16, CGRectGetHeight(self.heroCard.bounds) - 15,
+                                             MAX(0, CGRectGetWidth(self.heroCard.bounds) - 32), 3);
+    self.heroRainbowLayer.cornerRadius = 1.5;
 }
 
 #pragma mark - Table view data source
@@ -90,6 +228,18 @@
     NSDictionary *item = items[indexPath.row];
     cell.textLabel.text = item[@"textLabel"];
     cell.detailTextLabel.text = item[@"detailTextLabel"];
+    cell.backgroundColor = RHTheme.cardColor;
+    cell.contentView.backgroundColor = UIColor.clearColor;
+    cell.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+    cell.textLabel.textColor = RHTheme.textColor;
+    cell.textLabel.adjustsFontForContentSizeCategory = YES;
+    cell.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+    cell.detailTextLabel.textColor = RHTheme.secondaryTextColor;
+    cell.detailTextLabel.numberOfLines = 0;
+    cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+    if (item[@"symbol"] && item[@"color"]) {
+        cell.imageView.image = [RHTheme tileImageWithSymbol:item[@"symbol"] color:item[@"color"] size:30];
+    }
     
     NSDictionary* settings = [AppDelegate getDefaultsForKey:@"settings"];
     if([item[@"type"] isEqualToString:@"switch"]) {
@@ -127,8 +277,16 @@
         [AppDelegate setDefaults:settings forKey:@"settings"];
     }
     else if(item[@"action"]) {
-        ((void(^)(void))item[@"action"])();
+        ((void(^)(BOOL))item[@"action"])(switchInCell.on);
     }
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
+    header.backgroundView.backgroundColor = UIColor.clearColor;
+    header.contentView.backgroundColor = UIColor.clearColor;
+    header.textLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
+    header.textLabel.textColor = RHTheme.secondaryTextColor;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

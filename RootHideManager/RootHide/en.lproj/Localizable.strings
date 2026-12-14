@@ -49,3 +49,15 @@
 "Failed to remove app group container:\n%@" = "Failed to clear the app group container:\n%@";
 "Failed to remove app data container:\n%@" = "Failed to clear the app data container:\n%@";
 "Failed to remove app plugin container:\n%@" = "Failed to clear the app extension container:\n%@";
+
+/* doimty UI 2026-12 */
+"%lu jailbreak traces detected" = "%lu jailbreak traces detected";
+"Some apps may detect the jailbreak · Tap to view" = "Some apps may detect the jailbreak · Tap to view";
+"Some apps may detect the jailbreak" = "Some apps may detect the jailbreak";
+"Don't show again this launch" = "Don't show again this launch";
+"items" = "items";
+"%lu items cleanable" = "%lu items cleanable";
+"%lu selected" = "%lu selected";
+"Version %@" = "Version %@";
+"Jailbreak Trace Detection" = "Jailbreak Trace Detection";
+"Results show at the top of the Blacklist page" = "Results show at the top of the Blacklist page";

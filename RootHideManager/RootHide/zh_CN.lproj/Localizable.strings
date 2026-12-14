@@ -49,3 +49,15 @@
 "Failed to remove app group container:\n%@" = "无法清空应用组容器：\n%@";
 "Failed to remove app data container:\n%@" = "无法清空应用数据容器：\n%@";
 "Failed to remove app plugin container:\n%@" = "无法清空应用扩展容器：\n%@";
+
+/* doimty UI 2026-12 */
+"%lu jailbreak traces detected" = "检测到 %lu 项越狱痕迹";
+"Some apps may detect the jailbreak · Tap to view" = "部分 App 可能检测到越狱 · 点按查看";
+"Some apps may detect the jailbreak" = "部分 App 可能检测到越狱";
+"Don't show again this launch" = "本次不再提示";
+"items" = "项";
+"%lu items cleanable" = "可清理 %lu 项";
+"%lu selected" = "已选 %lu 项";
+"Version %@" = "版本 %@";
+"Jailbreak Trace Detection" = "越狱痕迹检测";
+"Results show at the top of the Blacklist page" = "结果显示在黑名单页顶部";
