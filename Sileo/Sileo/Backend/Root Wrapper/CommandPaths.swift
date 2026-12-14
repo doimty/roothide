@@ -41,6 +41,14 @@ public class CommandPath {
         return "/bin/chmod"
     }()
 
+    static var install: String = {
+        if Jailbreak.bootstrap == .procursus {
+            return "\(prefix)/usr/bin/install"
+        }
+
+        return "/usr/bin/install"
+    }()
+
     // swiftlint:disable identifier_name
     static var ln: String = {
         if Jailbreak.bootstrap == .procursus {

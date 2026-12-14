@@ -314,6 +314,7 @@ func moveFileAsRoot(from: URL, to: URL) {
     try? FileManager.default.moveItem(at: from, to: to)
     #else
     // /var/mobile/Library/Caches/Sileo/Downloads/CFNetworkDownload_*.tmp
+    #if targetEnvironment(macCatalyst)
     if let attributes = try? FileManager.default.attributesOfItem(atPath: from.path),
        let permissions = attributes[.posixPermissions] as? NSNumber {
         NSLog("SileoLog: moveFileAsRoot perm=\(String(format:"%o", permissions.intValue)) from \(from) to \(to)")
@@ -325,6 +326,32 @@ func moveFileAsRoot(from: URL, to: URL) {
     spawnAsRoot(args: [CommandPath.mv, rootfs("\(from.path)"), rootfs("\(to.path)")])
     spawnAsRoot(args: [CommandPath.chown, "0:0", rootfs("\(to.path)")])
     spawnAsRoot(args: [CommandPath.chmod, "0644", rootfs("\(to.path)")])
+    #else
+    var permissions: Int?
+    if let attributes = try? FileManager.default.attributesOfItem(atPath: from.path),
+       let filePermissions = attributes[.posixPermissions] as? NSNumber {
+        permissions = filePermissions.intValue
+        NSLog("SileoLog: moveFileAsRoot perm=\(String(format:"%o", filePermissions.intValue)) from \(from) to \(to)")
+    }
+
+    let result = spawnAsRoot(args: [CommandPath.install, "-m", "0644", "-o", "0", "-g", "0", rootfs(from.path), rootfs(to.path)])
+    if result.0 == 0 {
+        do {
+            try FileManager.default.removeItem(at: from)
+        } catch {
+            deleteFileAsRoot(from)
+        }
+    } else {
+        NSLog("SileoLog: moveFileAsRoot install failed, falling back to mv; stderr=\(result.2)")
+        if permissions == 0o600 {
+            spawnAsRoot(args: [CommandPath.chmod, "0666", rootfs("\(from.path)")])
+        }
+
+        spawnAsRoot(args: [CommandPath.mv, rootfs("\(from.path)"), rootfs("\(to.path)")])
+        spawnAsRoot(args: [CommandPath.chown, "0:0", rootfs("\(to.path)")])
+        spawnAsRoot(args: [CommandPath.chmod, "0644", rootfs("\(to.path)")])
+    }
+    #endif
     #endif
 }
 
