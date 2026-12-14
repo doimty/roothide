@@ -1,0 +1,57 @@
+name: Sileo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Sileo/**'
+      - '.github/workflows/sileo.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.2
+        # Xcode 27 SDK drops memrchr for Sileo's deployment target (dpkgversion.c link error)
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_26.2*.app 2>/dev/null | head -1)
+          if [ -z "$X" ]; then echo "::error::Xcode 26.2 not on runner"; exit 1; fi
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - name: Tools
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install ldid dpkg
+
+      - name: Build deb
+        run: |
+          set -e
+          cd Sileo
+          make clean >/dev/null 2>&1 || true
+          make package DEBUG=0 ALL_BOOTSTRAPS=1 SILEO_PLATFORM=iphoneos-arm64e V=1
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp packages/*.deb "$GITHUB_WORKSPACE/out/"
+
+      - name: Check package
+        run: |
+          set -e
+          for deb in out/*.deb; do
+            dpkg-deb -f "$deb" Package Version Architecture
+            rm -rf /tmp/x && dpkg-deb -x "$deb" /tmp/x
+            app=$(ls -d /tmp/x/Applications/*.app | head -1)
+            bin="$app/$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Info.plist")"
+            lipo -archs "$bin"
+            otool -L "$bin" | grep -i roothide || true
+            shasum -a 256 "$deb"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sileo-deb
+          path: out/*.deb
