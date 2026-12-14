@@ -1,0 +1,49 @@
+name: RootHide Manager
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'RootHideManager/**'
+      - '.github/workflows/rhm.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools and Theos (roothide)
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install ldid dpkg make
+          git clone -q --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/theos"
+          xcodebuild -version
+
+      - name: Build deb
+        run: |
+          set -e
+          export THEOS="$HOME/theos"
+          export PATH="$(brew --prefix make)/libexec/gnubin:$PATH"
+          cd RootHideManager
+          make package FINALPACKAGE=1
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp packages/*.deb "$GITHUB_WORKSPACE/out/"
+
+      - name: Check package
+        run: |
+          set -e
+          for deb in out/*.deb; do
+            dpkg-deb -f "$deb" Package Version Architecture
+            rm -rf /tmp/x && dpkg-deb -x "$deb" /tmp/x
+            bin=$(find /tmp/x -path '*RootHide.app/RootHide' | head -1)
+            lipo -archs "$bin"
+            shasum -a 256 "$deb"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RootHideManager-deb
+          path: out/*.deb
