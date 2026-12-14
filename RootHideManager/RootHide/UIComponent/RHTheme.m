@@ -174,13 +174,59 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @property (nonatomic, strong) NSLayoutConstraint *minimumHeightConstraint;
 @end
 
+@implementation RHGroupedCell
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
+        self.selectionStyle = UITableViewCellSelectionStyleNone;
+        self.layer.cornerCurve = kCACornerCurveContinuous;
+        self.layer.masksToBounds = YES;
+    }
+    return self;
+}
+
+- (void)rh_applyPositionInTableView:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath {
+    NSInteger rows = [tableView numberOfRowsInSection:indexPath.section];
+    self.rh_isFirstInSection = indexPath.row == 0;
+    self.rh_isLastInSection = indexPath.row == rows - 1;
+    [self setNeedsLayout];
+    [self setNeedsUpdateConfiguration];
+}
+
+- (void)updateConfigurationUsingState:(UICellConfigurationState *)state {
+    [super updateConfigurationUsingState:state];
+    UIBackgroundConfiguration *background = [UIBackgroundConfiguration listGroupedCellConfiguration];
+    background.cornerRadius = 0;
+    background.backgroundInsets = NSDirectionalEdgeInsetsZero;
+    if (state.isHighlighted || state.isSelected) {
+        background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.16];
+        background.visualEffect = nil;
+    } else {
+        background.backgroundColor = RHTheme.cardColor;
+        background.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    }
+    self.backgroundConfiguration = background;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CACornerMask mask = 0;
+    if (self.rh_isFirstInSection) mask |= kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+    if (self.rh_isLastInSection) mask |= kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+    self.layer.cornerCurve = kCACornerCurveContinuous;
+    self.layer.cornerRadius = mask ? RHTheme.cardCornerRadius : 0;
+    self.layer.maskedCorners = mask ?: (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
+    self.layer.masksToBounds = YES;
+}
+
+@end
+
 @implementation RHListCell
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     if ((self = [super initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuseIdentifier])) {
         self.backgroundColor = UIColor.clearColor;
         self.contentView.backgroundColor = UIColor.clearColor;
-        self.selectionStyle = UITableViewCellSelectionStyleDefault;
 
         _leadingIconView = [UIImageView new];
         _leadingIconView.translatesAutoresizingMaskIntoConstraints = NO;

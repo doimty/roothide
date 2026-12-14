@@ -35,7 +35,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) UIColor *washColor;
 @end
 
-@interface RHListCell : UITableViewCell
+/// Inset-grouped cell that rounds its own section corners and draws its own pressed state,
+/// so corners survive reuse/reload and no square system highlight shows.
+@interface RHGroupedCell : UITableViewCell
+@property (nonatomic) BOOL rh_isFirstInSection;
+@property (nonatomic) BOOL rh_isLastInSection;
+- (void)rh_applyPositionInTableView:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath;
+@end
+
+@interface RHListCell : RHGroupedCell
 @property (nonatomic, strong, readonly) UIImageView *leadingIconView;
 @property (nonatomic, strong, readonly) UILabel *primaryLabel;
 @property (nonatomic, strong, readonly) UILabel *secondaryLabel;
