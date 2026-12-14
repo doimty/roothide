@@ -318,7 +318,8 @@ bool isRemovableBundlePath(const char* path);
     self.tableView.backgroundColor = UIColor.clearColor;
     self.tableView.separatorColor = RHTheme.separatorColor;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
-    self.tableView.estimatedRowHeight = 66;
+    self.tableView.estimatedRowHeight = 64;
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, 66, 0, 0);
     self.definesPresentationContext = YES;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     self.navigationController.navigationBar.prefersLargeTitles = YES;
@@ -495,7 +496,6 @@ bool isRemovableBundlePath(const char* path);
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"Cell"];
-    cell.backgroundColor = RHTheme.cardColor;
     
     RHMInstalledAppInfo* app = isFiltered? filteredApps[indexPath.row] : appsArray[indexPath.row];
     
@@ -515,6 +515,7 @@ bool isRemovableBundlePath(const char* path);
     cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
     
     UISwitch *theSwitch = [[UISwitch alloc] init];
+    theSwitch.onTintColor = RHTheme.accentFillColor;
     
     NSMutableDictionary* appconfig = [AppDelegate getDefaultsForKey:@"appconfig"];
     [theSwitch setOn:[[appconfig objectForKey:app.bundleIdentifier] boolValue]];
@@ -535,6 +536,23 @@ bool isRemovableBundlePath(const char* path);
     
     return cell;
 }
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+    UIBackgroundConfiguration *base = [UIBackgroundConfiguration listGroupedCellConfiguration];
+    base.backgroundColor = RHTheme.cardColor;
+    base.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    cell.configurationUpdateHandler = ^(UITableViewCell *updatedCell, UICellConfigurationState *state) {
+        UIBackgroundConfiguration *background = [base updatedForState:state];
+        if (state.isHighlighted || state.isSelected) {
+            background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.12];
+            background.visualEffect = nil;
+        }
+        updatedCell.backgroundConfiguration = background;
+    };
+    [cell setNeedsUpdateConfiguration];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 64; }
 
 - (void)cellLongPress:(UIGestureRecognizer *)recognizer
 {

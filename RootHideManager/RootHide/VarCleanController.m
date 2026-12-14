@@ -39,6 +39,9 @@ static BOOL tableDataBusy = NO;
     self.clearsSelectionOnViewWillAppear = NO;
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
     self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 64;
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, 56, 0, 0);
     
     [self setTitle:Localized(@"varClean")];
     
@@ -82,6 +85,8 @@ static BOOL tableDataBusy = NO;
 - (void)buildHeroHeader {
     UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
     self.heroCard = [[RHCardView alloc] initWithFrame:CGRectZero];
+    self.heroCard.cornerRadius = 22;
+    self.heroCard.layer.cornerCurve = kCACornerCurveContinuous;
     self.heroRing = [[RHRingView alloc] initWithFrame:CGRectZero];
     self.heroTitleLabel = [UILabel new];
     self.heroTitleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
@@ -92,10 +97,16 @@ static BOOL tableDataBusy = NO;
     self.heroSelectedLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
     self.heroSelectedLabel.textColor = RHTheme.secondaryTextColor;
     self.heroSelectedLabel.adjustsFontForContentSizeCategory = YES;
+    UIStackView *heroTextStack = [[UIStackView alloc] initWithArrangedSubviews:@[self.heroTitleLabel, self.heroSelectedLabel]];
+    heroTextStack.translatesAutoresizingMaskIntoConstraints = NO;
+    heroTextStack.axis = UILayoutConstraintAxisVertical;
+    heroTextStack.alignment = UIStackViewAlignmentLeading;
+    heroTextStack.spacing = 4;
     self.heroCleanButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.heroCleanButton.backgroundColor = RHTheme.accentFillColor;
     self.heroCleanButton.tintColor = UIColor.whiteColor;
-    self.heroCleanButton.layer.cornerRadius = 25;
+    self.heroCleanButton.layer.cornerRadius = 14;
+    self.heroCleanButton.layer.cornerCurve = kCACornerCurveContinuous;
     self.heroCleanButton.titleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
     self.heroCleanButton.titleLabel.adjustsFontForContentSizeCategory = YES;
     [self.heroCleanButton setTitle:Localized(@"Clean") forState:UIControlStateNormal];
@@ -103,13 +114,10 @@ static BOOL tableDataBusy = NO;
     [self.heroCleanButton addTarget:self action:@selector(varClean) forControlEvents:UIControlEventTouchUpInside];
     self.heroCleanButton.translatesAutoresizingMaskIntoConstraints = NO;
     self.heroRing.translatesAutoresizingMaskIntoConstraints = NO;
-    self.heroTitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    self.heroSelectedLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:self.heroCard];
     [self.heroCard addSubview:self.heroRing];
-    [self.heroCard addSubview:self.heroTitleLabel];
-    [self.heroCard addSubview:self.heroSelectedLabel];
+    [self.heroCard addSubview:heroTextStack];
     [self.heroCard addSubview:self.heroCleanButton];
     [NSLayoutConstraint activateConstraints:@[
         [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
@@ -117,20 +125,18 @@ static BOOL tableDataBusy = NO;
         [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
         [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-12],
         [self.heroRing.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16],
-        [self.heroRing.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:16],
-        [self.heroRing.widthAnchor constraintEqualToConstant:76],
-        [self.heroRing.heightAnchor constraintEqualToConstant:76],
-        [self.heroTitleLabel.leadingAnchor constraintEqualToAnchor:self.heroRing.trailingAnchor constant:14],
-        [self.heroTitleLabel.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-16],
-        [self.heroTitleLabel.topAnchor constraintEqualToAnchor:self.heroRing.topAnchor],
-        [self.heroSelectedLabel.leadingAnchor constraintEqualToAnchor:self.heroTitleLabel.leadingAnchor],
-        [self.heroSelectedLabel.topAnchor constraintEqualToAnchor:self.heroTitleLabel.bottomAnchor constant:4],
-        [self.heroSelectedLabel.trailingAnchor constraintEqualToAnchor:self.heroTitleLabel.trailingAnchor],
+        [self.heroRing.widthAnchor constraintEqualToConstant:64],
+        [self.heroRing.heightAnchor constraintEqualToConstant:64],
+        [heroTextStack.leadingAnchor constraintEqualToAnchor:self.heroRing.trailingAnchor constant:14],
+        [heroTextStack.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-16],
+        [heroTextStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroCard.topAnchor constant:16],
+        [heroTextStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-16],
+        [heroTextStack.centerYAnchor constraintEqualToAnchor:self.heroRing.centerYAnchor],
         [self.heroCleanButton.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16],
         [self.heroCleanButton.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-16],
-        [self.heroCleanButton.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroRing.bottomAnchor constant:14],
-        [self.heroCleanButton.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroSelectedLabel.bottomAnchor constant:14],
-        [self.heroCleanButton.heightAnchor constraintEqualToConstant:50],
+        [self.heroCleanButton.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroRing.bottomAnchor constant:16],
+        [self.heroCleanButton.topAnchor constraintGreaterThanOrEqualToAnchor:heroTextStack.bottomAnchor constant:16],
+        [self.heroCleanButton.heightAnchor constraintEqualToConstant:48],
         [self.heroCleanButton.bottomAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:-16]
     ]];
     self.tableView.tableHeaderView = container;
@@ -164,6 +170,8 @@ static BOOL tableDataBusy = NO;
     self.heroRing.unitLabel.text = Localized(@"items");
     self.heroTitleLabel.text = [NSString stringWithFormat:Localized(@"%lu items cleanable"), (unsigned long)cleanable];
     self.heroSelectedLabel.text = [NSString stringWithFormat:Localized(@"%lu selected"), (unsigned long)[self selectedItemCount]];
+    self.heroCleanButton.enabled = [self selectedItemCount] > 0;
+    self.heroCleanButton.alpha = self.heroCleanButton.enabled ? 1.0 : 0.4;
     [self.view setNeedsLayout];
 }
 
@@ -618,25 +626,45 @@ NSArray* GetDirectoryContents(NSString* path)
     return groupData[@"group"];
 }
 
-- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
     NSDictionary *groupData = self.tableData[section];
-    UITableViewHeaderFooterView* header = (UITableViewHeaderFooterView*)view;
-    
-    header.textLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
-    header.textLabel.textColor = [groupData[@"error"] boolValue] ? RHTheme.dangerColor : RHTheme.secondaryTextColor;
+    UIView *container = [UIView new];
+    UILabel *label = [UILabel new];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    label.text = groupData[@"group"];
+    label.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
+    label.textColor = [groupData[@"error"] boolValue] ? RHTheme.dangerColor : RHTheme.secondaryTextColor;
+    label.textAlignment = NSTextAlignmentLeft;
+    [container addSubview:label];
+    [NSLayoutConstraint activateConstraints:@[
+        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
+        [label.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [label.topAnchor constraintEqualToAnchor:container.topAnchor constant:20],
+        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6]
+    ]];
+    return container;
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 46; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *item = self.tableData[indexPath.section][@"items"][indexPath.row];
+    return [item[@"detail"] length] > 0 ? 64 : 52;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     // NSLog(@"cellForRowAtIndexPath=%@", indexPath);
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"Cell"];
-    cell.backgroundColor = RHTheme.cardColor;
-    cell.contentView.backgroundColor = RHTheme.cardColor;
     
     NSDictionary *groupData = self.tableData[indexPath.section];
     NSArray *items = groupData[@"items"];
     
     NSDictionary *item = items[indexPath.row];
-    cell.textLabel.text =  [NSString stringWithFormat:@"%@ %@",[item[@"isFolder"] boolValue] ? @"🗂️" : @"📄", item[@"name"]];
+    NSString *iconText = [item[@"isFolder"] boolValue] ? @"🗂️" : @"📄";
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(28, 28), NO, 0);
+    [iconText drawAtPoint:CGPointZero withAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:24]}];
+    cell.imageView.image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    cell.textLabel.text = item[@"name"];
     cell.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
     cell.textLabel.textColor = RHTheme.textColor;
     cell.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
@@ -644,12 +672,16 @@ NSArray* GetDirectoryContents(NSString* path)
     if([item[@"ignored"] boolValue]) {
         cell.textLabel.textColor = RHTheme.tertiaryTextColor;
     }
-    ZFCheckbox *checkbox = [[ZFCheckbox alloc] initWithFrame:CGRectMake(0, 0, 20, 20)];
+    UIView *accessory = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 44, 44)];
+    accessory.backgroundColor = UIColor.clearColor;
+    ZFCheckbox *checkbox = [[ZFCheckbox alloc] initWithFrame:CGRectMake(10, 10, 24, 24)];
     checkbox.userInteractionEnabled = FALSE; //passthrough to didSelectRowAtIndexPath
     [checkbox setSelected:[item[@"checked"] boolValue]];
     checkbox.lineColor = RHTheme.accentFillColor;
     [checkbox setNeedsLayout];
-    cell.accessoryView = checkbox;
+    checkbox.backgroundColor = UIColor.clearColor;
+    [accessory addSubview:checkbox];
+    cell.accessoryView = accessory;
     
     UILongPressGestureRecognizer *gest = [[UILongPressGestureRecognizer alloc]
                                           initWithTarget:self action:@selector(cellLongPress:)];
@@ -658,6 +690,21 @@ NSArray* GetDirectoryContents(NSString* path)
     gest.minimumPressDuration = 1;
     
     return cell;
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+    UIBackgroundConfiguration *base = [UIBackgroundConfiguration listGroupedCellConfiguration];
+    base.backgroundColor = RHTheme.cardColor;
+    base.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    cell.configurationUpdateHandler = ^(UITableViewCell *updatedCell, UICellConfigurationState *state) {
+        UIBackgroundConfiguration *background = [base updatedForState:state];
+        if (state.isHighlighted || state.isSelected) {
+            background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.12];
+            background.visualEffect = nil;
+        }
+        updatedCell.backgroundConfiguration = background;
+    };
+    [cell setNeedsUpdateConfiguration];
 }
 
 - (void)cellLongPress:(UIGestureRecognizer *)recognizer
@@ -685,7 +732,8 @@ NSArray* GetDirectoryContents(NSString* path)
     if(tableDataBusy) return;
     
     UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-    ZFCheckbox *checkbox = (ZFCheckbox*)cell.accessoryView;
+    UIView *accessory = cell.accessoryView;
+    ZFCheckbox *checkbox = (ZFCheckbox *)accessory.subviews.firstObject;
     
     BOOL newstate = !checkbox.selected;
     

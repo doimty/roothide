@@ -84,6 +84,9 @@
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
     self.tableView.backgroundColor = UIColor.clearColor;
     self.tableView.separatorColor = RHTheme.separatorColor;
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 64;
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, 58, 0, 0);
     
     [self setTitle:Localized(@"Settings")];
     
@@ -106,6 +109,8 @@
     UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
     self.heroHeaderView = container;
     self.heroCard = [[RHCardView alloc] initWithFrame:CGRectZero];
+    self.heroCard.cornerRadius = 22;
+    self.heroCard.layer.cornerCurve = kCACornerCurveContinuous;
     self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:self.heroCard];
 
@@ -153,12 +158,12 @@
         [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
         [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
         [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-12],
-        [title.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:19],
+        [title.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:16],
         [title.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-16],
         [subtitle.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
         [subtitle.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
         [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:4],
-        [subtitle.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-19]
+        [subtitle.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-16]
     ]];
     if (self.heroIconView) {
         [constraints addObjectsFromArray:@[
@@ -228,7 +233,6 @@
     NSDictionary *item = items[indexPath.row];
     cell.textLabel.text = item[@"textLabel"];
     cell.detailTextLabel.text = item[@"detailTextLabel"];
-    cell.backgroundColor = RHTheme.cardColor;
     cell.contentView.backgroundColor = UIColor.clearColor;
     cell.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
     cell.textLabel.textColor = RHTheme.textColor;
@@ -244,6 +248,7 @@
     NSDictionary* settings = [AppDelegate getDefaultsForKey:@"settings"];
     if([item[@"type"] isEqualToString:@"switch"]) {
         UISwitch *theSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
+        theSwitch.onTintColor = RHTheme.accentFillColor;
         if(item[@"status"])
             [theSwitch setOn:[item[@"status"] boolValue] ];
         else
@@ -258,6 +263,26 @@
     }
     
     return cell;
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+    UIBackgroundConfiguration *base = [UIBackgroundConfiguration listGroupedCellConfiguration];
+    base.backgroundColor = RHTheme.cardColor;
+    base.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    cell.configurationUpdateHandler = ^(UITableViewCell *updatedCell, UICellConfigurationState *state) {
+        UIBackgroundConfiguration *background = [base updatedForState:state];
+        if (state.isHighlighted || state.isSelected) {
+            background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.12];
+            background.visualEffect = nil;
+        }
+        updatedCell.backgroundConfiguration = background;
+    };
+    [cell setNeedsUpdateConfiguration];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *item = self.menuData[indexPath.section][@"items"][indexPath.row];
+    return [item[@"detailTextLabel"] length] > 0 ? 64 : 52;
 }
 
 - (void)switchChanged:(id)sender {
