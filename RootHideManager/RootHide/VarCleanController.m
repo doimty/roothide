@@ -39,6 +39,7 @@ static BOOL tableDataBusy = NO;
     self.clearsSelectionOnViewWillAppear = NO;
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
     self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.sectionHeaderTopPadding = 16;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 64;
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 56, 0, 0);
@@ -85,8 +86,7 @@ static BOOL tableDataBusy = NO;
 - (void)buildHeroHeader {
     UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
     self.heroCard = [[RHCardView alloc] initWithFrame:CGRectZero];
-    self.heroCard.cornerRadius = 22;
-    self.heroCard.layer.cornerCurve = kCACornerCurveContinuous;
+    self.heroCard.cornerRadius = RHTheme.cardCornerRadius;
     self.heroRing = [[RHRingView alloc] initWithFrame:CGRectZero];
     self.heroTitleLabel = [UILabel new];
     self.heroTitleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
@@ -120,10 +120,10 @@ static BOOL tableDataBusy = NO;
     [self.heroCard addSubview:heroTextStack];
     [self.heroCard addSubview:self.heroCleanButton];
     [NSLayoutConstraint activateConstraints:@[
-        [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
-        [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
-        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
-        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-12],
+        [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+        [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
+        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:16],
+        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-16],
         [self.heroRing.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16],
         [self.heroRing.widthAnchor constraintEqualToConstant:64],
         [self.heroRing.heightAnchor constraintEqualToConstant:64],
@@ -696,6 +696,7 @@ NSArray* GetDirectoryContents(NSString* path)
     UIBackgroundConfiguration *base = [UIBackgroundConfiguration listGroupedCellConfiguration];
     base.backgroundColor = RHTheme.cardColor;
     base.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    base.cornerRadius = RHTheme.cardCornerRadius;
     cell.configurationUpdateHandler = ^(UITableViewCell *updatedCell, UICellConfigurationState *state) {
         UIBackgroundConfiguration *background = [base updatedConfigurationForState:state];
         if (state.isHighlighted || state.isSelected) {

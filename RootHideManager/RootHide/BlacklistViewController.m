@@ -85,10 +85,10 @@ bool isRemovableBundlePath(const char* path);
     card.washColor = RHTheme.warningWashColor;
     [container addSubview:card];
     [NSLayoutConstraint activateConstraints:@[
-        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
-        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
-        [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
-        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8]
+        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
+        [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:16],
+        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-16]
     ]];
 
     UIStackView *content = [[UIStackView alloc] init];
@@ -317,6 +317,7 @@ bool isRemovableBundlePath(const char* path);
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
     self.tableView.backgroundColor = UIColor.clearColor;
     self.tableView.separatorColor = RHTheme.separatorColor;
+    self.tableView.sectionHeaderTopPadding = 16;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 64;
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 66, 0, 0);
@@ -541,6 +542,7 @@ bool isRemovableBundlePath(const char* path);
     UIBackgroundConfiguration *base = [UIBackgroundConfiguration listGroupedCellConfiguration];
     base.backgroundColor = RHTheme.cardColor;
     base.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    base.cornerRadius = RHTheme.cardCornerRadius;
     cell.configurationUpdateHandler = ^(UITableViewCell *updatedCell, UICellConfigurationState *state) {
         UIBackgroundConfiguration *background = [base updatedConfigurationForState:state];
         if (state.isHighlighted || state.isSelected) {

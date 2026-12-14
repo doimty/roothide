@@ -3,6 +3,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface RHTheme : NSObject
++ (CGFloat)cardCornerRadius;
++ (CGFloat)insetGroupedHorizontalInset;
 + (UIColor *)baseColor;
 + (UIColor *)cardColor;
 + (UIColor *)textColor;
