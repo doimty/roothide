@@ -37,4 +37,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) UILabel *unitLabel;
 @end
 
+@interface RHFloatingTabBarController : UITabBarController
+@end
+
 NS_ASSUME_NONNULL_END

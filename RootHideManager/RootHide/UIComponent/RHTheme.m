@@ -44,24 +44,33 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 
 + (UIImage *)tileImageWithSymbol:(NSString *)symbol color:(UIColor *)color size:(CGFloat)size {
     UIImageAsset *asset = [[UIImageAsset alloc] init];
+    CGFloat scale = UIScreen.mainScreen.scale;
     NSArray<NSNumber *> *styles = @[@(UIUserInterfaceStyleLight), @(UIUserInterfaceStyleDark)];
     for (NSNumber *styleNumber in styles) {
-        UITraitCollection *traits = [UITraitCollection traitCollectionWithUserInterfaceStyle:styleNumber.integerValue];
+        UITraitCollection *style = [UITraitCollection traitCollectionWithUserInterfaceStyle:styleNumber.integerValue];
+        UITraitCollection *scaleTraits = [UITraitCollection traitCollectionWithDisplayScale:scale];
+        UITraitCollection *traits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[style, scaleTraits]];
         UIColor *resolved = RHResolvedColor(color, traits);
-        UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
+        UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+        format.scale = scale;
+        format.opaque = NO;
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(size, size) format:format];
         CGRect rect = CGRectMake(0, 0, size, size);
-        [[resolved colorWithAlphaComponent:0.16] setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:rect cornerRadius:size * 0.30] fill];
-        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:size * 0.47 weight:UIImageSymbolWeightSemibold];
-        UIImage *glyph = [[UIImage systemImageNamed:symbol withConfiguration:configuration] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-        glyph = [glyph imageWithTintColor:resolved renderingMode:UIImageRenderingModeAlwaysOriginal];
-        CGSize g = glyph.size;
-        [glyph drawInRect:CGRectMake((size - g.width) / 2, (size - g.height) / 2, g.width, g.height)];
-        UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-        UIGraphicsEndImageContext();
+        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:size * 0.5 weight:UIImageSymbolWeightSemibold scale:UIImageSymbolScaleMedium];
+        UIImage *glyph = [[UIImage systemImageNamed:symbol withConfiguration:configuration] imageWithTintColor:resolved renderingMode:UIImageRenderingModeAlwaysOriginal];
+        CGSize glyphSize = glyph.size;
+        CGFloat fit = MIN(1.0, MIN(size * 0.56 / MAX(glyphSize.width, 0.01), size * 0.56 / MAX(glyphSize.height, 0.01)));
+        CGSize drawSize = CGSizeMake(glyphSize.width * fit, glyphSize.height * fit);
+        UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+            [[resolved colorWithAlphaComponent:0.16] setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:rect cornerRadius:size * 0.30] fill];
+            [resolved setFill];
+            [glyph drawInRect:CGRectMake((size - drawSize.width) / 2, (size - drawSize.height) / 2, drawSize.width, drawSize.height) blendMode:kCGBlendModeNormal alpha:1.0];
+        }];
         if (image) [asset registerImage:image withTraitCollection:traits];
     }
-    UIImage *result = [asset imageWithTraitCollection:UITraitCollection.currentTraitCollection];
+    UITraitCollection *currentTraits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[UITraitCollection.currentTraitCollection, [UITraitCollection traitCollectionWithDisplayScale:scale]]];
+    UIImage *result = [asset imageWithTraitCollection:currentTraits];
     return result ?: [UIImage new];
 }
 
@@ -162,4 +171,225 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.valueLabel = [UILabel new]; self.valueLabel.font = [RHTheme fontOfSize:20 weight:UIFontWeightBold textStyle:UIFontTextStyleHeadline]; self.valueLabel.textColor = RHTheme.textColor; self.valueLabel.textAlignment = NSTextAlignmentCenter; self.valueLabel.adjustsFontForContentSizeCategory = YES; self.unitLabel = [UILabel new]; self.unitLabel.font = [RHTheme fontOfSize:11 weight:UIFontWeightRegular textStyle:UIFontTextStyleCaption2]; self.unitLabel.textColor = RHTheme.secondaryTextColor; self.unitLabel.textAlignment = NSTextAlignmentCenter; self.unitLabel.adjustsFontForContentSizeCategory = YES; self.valueLabel.translatesAutoresizingMaskIntoConstraints = NO; self.unitLabel.translatesAutoresizingMaskIntoConstraints = NO; [self addSubview:self.valueLabel]; [self addSubview:self.unitLabel]; [NSLayoutConstraint activateConstraints:@[[self.valueLabel.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [self.valueLabel.centerYAnchor constraintEqualToAnchor:self.centerYAnchor constant:-7], [self.unitLabel.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [self.unitLabel.topAnchor constraintEqualToAnchor:self.valueLabel.bottomAnchor constant:0]]];
 }
 - (void)layoutSubviews { [super layoutSubviews]; self.ringGradient.frame = self.bounds; CGFloat radius = MAX(0, MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) / 2 - 3); self.ringMask.frame = self.bounds; self.ringMask.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) radius:radius startAngle:-M_PI_2 endAngle:(M_PI * 3) / 2 clockwise:YES].CGPath; }
+@end
+
+@interface RHFloatingTabBarController () <UITabBarControllerDelegate>
+@property (nonatomic, strong) UIView *floatingBar;
+@property (nonatomic, strong) UIVisualEffectView *blurView;
+@property (nonatomic, strong) UIView *tintOverlay;
+@property (nonatomic, strong) UIView *buttonStack;
+@property (nonatomic, strong) NSMapTable<UIViewController *, NSValue *> *originalInsets;
+@property (nonatomic, strong) NSLayoutConstraint *floatingBottomConstraint;
+@end
+
+@implementation RHFloatingTabBarController
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _originalInsets = [NSMapTable strongToStrongObjectsMapTable];
+        self.delegate = self;
+    }
+    return self;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.tabBar.hidden = YES;
+    [self buildFloatingBar];
+    [self refreshTabButtons];
+}
+
+- (void)buildFloatingBar {
+    if (self.floatingBar) return;
+    self.floatingBar = [UIView new];
+    self.floatingBar.translatesAutoresizingMaskIntoConstraints = NO;
+    self.floatingBar.backgroundColor = UIColor.clearColor;
+    self.floatingBar.layer.cornerRadius = 32;
+    self.floatingBar.layer.cornerCurve = kCACornerCurveContinuous;
+    self.floatingBar.layer.borderWidth = 0.5;
+    self.floatingBar.layer.masksToBounds = NO;
+    self.floatingBar.layer.shadowOpacity = 0.25;
+    self.floatingBar.layer.shadowRadius = 20;
+    self.floatingBar.layer.shadowOffset = CGSizeMake(0, 8);
+    [self.view addSubview:self.floatingBar];
+
+    self.blurView = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterial]];
+    self.blurView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.blurView.userInteractionEnabled = NO;
+    self.blurView.layer.cornerRadius = 32;
+    self.blurView.layer.cornerCurve = kCACornerCurveContinuous;
+    self.blurView.clipsToBounds = YES;
+    [self.floatingBar addSubview:self.blurView];
+
+    self.tintOverlay = [UIView new];
+    self.tintOverlay.translatesAutoresizingMaskIntoConstraints = NO;
+    self.tintOverlay.userInteractionEnabled = NO;
+    [self.floatingBar addSubview:self.tintOverlay];
+
+    self.buttonStack = [UIView new];
+    self.buttonStack.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.floatingBar addSubview:self.buttonStack];
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    self.floatingBottomConstraint = [self.floatingBar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-4];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.floatingBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.floatingBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.floatingBar.heightAnchor constraintEqualToConstant:64],
+        self.floatingBottomConstraint,
+        [self.blurView.leadingAnchor constraintEqualToAnchor:self.floatingBar.leadingAnchor],
+        [self.blurView.trailingAnchor constraintEqualToAnchor:self.floatingBar.trailingAnchor],
+        [self.blurView.topAnchor constraintEqualToAnchor:self.floatingBar.topAnchor],
+        [self.blurView.bottomAnchor constraintEqualToAnchor:self.floatingBar.bottomAnchor],
+        [self.tintOverlay.leadingAnchor constraintEqualToAnchor:self.floatingBar.leadingAnchor],
+        [self.tintOverlay.trailingAnchor constraintEqualToAnchor:self.floatingBar.trailingAnchor],
+        [self.tintOverlay.topAnchor constraintEqualToAnchor:self.floatingBar.topAnchor],
+        [self.tintOverlay.bottomAnchor constraintEqualToAnchor:self.floatingBar.bottomAnchor],
+        [self.buttonStack.leadingAnchor constraintEqualToAnchor:self.floatingBar.leadingAnchor constant:8],
+        [self.buttonStack.trailingAnchor constraintEqualToAnchor:self.floatingBar.trailingAnchor constant:-8],
+        [self.buttonStack.topAnchor constraintEqualToAnchor:self.floatingBar.topAnchor constant:4],
+        [self.buttonStack.bottomAnchor constraintEqualToAnchor:self.floatingBar.bottomAnchor constant:-4]
+    ]];
+    [self updateFloatingColors];
+}
+
+- (void)refreshTabButtons {
+    if (!self.isViewLoaded || !self.buttonStack) return;
+    for (UIView *view in self.buttonStack.subviews) [view removeFromSuperview];
+    NSArray<UIViewController *> *controllers = self.viewControllers ?: @[];
+    UIView *previous = nil;
+    for (NSUInteger index = 0; index < controllers.count; index++) {
+        UIViewController *controller = controllers[index];
+        if (![self.originalInsets objectForKey:controller]) [self.originalInsets setObject:[NSValue valueWithUIEdgeInsets:controller.additionalSafeAreaInsets] forKey:controller];
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+        button.translatesAutoresizingMaskIntoConstraints = NO;
+        button.tag = index;
+        [button addTarget:self action:@selector(tabButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        NSString *title = controller.tabBarItem.title ?: @"";
+        button.accessibilityLabel = title;
+        button.accessibilityTraits = UIAccessibilityTraitButton;
+
+        UIImageSymbolConfiguration *symbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightMedium];
+        UIImage *tabImage = [controller.tabBarItem.image imageByApplyingSymbolConfiguration:symbolConfiguration];
+        UIImageView *icon = [[UIImageView alloc] initWithImage:tabImage];
+        icon.translatesAutoresizingMaskIntoConstraints = NO;
+        icon.contentMode = UIViewContentModeCenter;
+        icon.tintColor = UIColor.clearColor;
+        UILabel *label = [UILabel new];
+        label.translatesAutoresizingMaskIntoConstraints = NO;
+        label.text = title;
+        label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
+        label.textAlignment = NSTextAlignmentCenter;
+        label.adjustsFontForContentSizeCategory = YES;
+        [button addSubview:icon];
+        [button addSubview:label];
+        [self.buttonStack addSubview:button];
+        [NSLayoutConstraint activateConstraints:@[
+            [button.topAnchor constraintEqualToAnchor:self.buttonStack.topAnchor],
+            [button.bottomAnchor constraintEqualToAnchor:self.buttonStack.bottomAnchor],
+            [button.widthAnchor constraintEqualToAnchor:self.buttonStack.widthAnchor multiplier:1.0 / MAX(controllers.count, 1)],
+            [button.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+            [icon.centerXAnchor constraintEqualToAnchor:button.centerXAnchor],
+            [icon.topAnchor constraintEqualToAnchor:button.topAnchor constant:4],
+            [icon.widthAnchor constraintEqualToConstant:28],
+            [icon.heightAnchor constraintEqualToConstant:24],
+            [label.centerXAnchor constraintEqualToAnchor:button.centerXAnchor],
+            [label.topAnchor constraintEqualToAnchor:icon.bottomAnchor constant:0],
+            [label.leadingAnchor constraintGreaterThanOrEqualToAnchor:button.leadingAnchor constant:2],
+            [label.trailingAnchor constraintLessThanOrEqualToAnchor:button.trailingAnchor constant:-2],
+            [label.bottomAnchor constraintLessThanOrEqualToAnchor:button.bottomAnchor constant:-2]
+        ]];
+        if (previous) [button.leadingAnchor constraintEqualToAnchor:previous.trailingAnchor].active = YES;
+        else [button.leadingAnchor constraintEqualToAnchor:self.buttonStack.leadingAnchor].active = YES;
+        previous = button;
+    }
+    [self updateSelectedAppearance];
+    [self updateContentInsets];
+}
+
+- (void)updateSelectedAppearance {
+    NSUInteger selected = MIN(self.selectedIndex, self.viewControllers.count ? self.viewControllers.count - 1 : 0);
+    for (UIButton *button in self.buttonStack.subviews) {
+        BOOL isSelected = button.tag == selected;
+        UIColor *color = isSelected ? RHTheme.accentColor : RHTheme.tertiaryTextColor;
+        UIImageView *icon = (UIImageView *)button.subviews[0];
+        UILabel *label = (UILabel *)button.subviews[1];
+        icon.tintColor = color;
+        label.textColor = color;
+        button.accessibilityTraits = UIAccessibilityTraitButton | (isSelected ? UIAccessibilityTraitSelected : 0);
+    }
+}
+
+- (void)updateContentInsets {
+    CGFloat spacing = self.view.safeAreaInsets.bottom > 0 ? 4 : 12;
+    CGFloat bottom = 64 + spacing;
+    for (UIViewController *controller in self.viewControllers) {
+        UIEdgeInsets original = [[self.originalInsets objectForKey:controller] UIEdgeInsetsValue];
+        UIEdgeInsets updated = original;
+        updated.bottom = original.bottom + bottom;
+        UIEdgeInsets current = controller.additionalSafeAreaInsets;
+        if (fabs(current.top - updated.top) > 0.01 || fabs(current.left - updated.left) > 0.01 ||
+            fabs(current.bottom - updated.bottom) > 0.01 || fabs(current.right - updated.right) > 0.01) {
+            controller.additionalSafeAreaInsets = updated;
+        }
+    }
+}
+
+- (void)updateFloatingColors {
+    self.tintOverlay.backgroundColor = [RHTheme.cardColor colorWithAlphaComponent:0.42];
+    self.floatingBar.layer.borderColor = RHTheme.edgeTopColor.CGColor;
+    self.floatingBar.layer.shadowColor = UIColor.blackColor.CGColor;
+}
+
+- (void)tabButtonTapped:(UIButton *)sender {
+    NSUInteger index = (NSUInteger)sender.tag;
+    if (index == self.selectedIndex && index < self.viewControllers.count) {
+        UIViewController *controller = self.viewControllers[index];
+        if ([controller isKindOfClass:UINavigationController.class]) [(UINavigationController *)controller popToRootViewControllerAnimated:YES];
+        return;
+    }
+    self.selectedIndex = index;
+}
+
+- (void)setSelectedIndex:(NSUInteger)selectedIndex {
+    [super setSelectedIndex:selectedIndex];
+    [self updateSelectedAppearance];
+}
+
+- (void)setViewControllers:(NSArray<__kindof UIViewController *> *)viewControllers {
+    [super setViewControllers:viewControllers];
+    [self refreshTabButtons];
+}
+
+- (void)setViewControllers:(NSArray<__kindof UIViewController *> *)viewControllers animated:(BOOL)animated {
+    [super setViewControllers:viewControllers animated:animated];
+    [self refreshTabButtons];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    self.tabBar.hidden = YES;
+    [self.view bringSubviewToFront:self.floatingBar];
+    CGFloat spacing = self.view.safeAreaInsets.bottom > 0 ? 4 : 12;
+    self.floatingBottomConstraint.constant = -spacing;
+    [self updateContentInsets];
+    self.floatingBar.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.floatingBar.bounds cornerRadius:32].CGPath;
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) {
+        [self updateFloatingColors];
+        [self updateSelectedAppearance];
+    }
+}
+
+- (BOOL)tabBarController:(UITabBarController *)tabBarController shouldSelectViewController:(UIViewController *)viewController {
+    return YES;
+}
+
+- (void)tabBarController:(UITabBarController *)tabBarController didSelectViewController:(UIViewController *)viewController {
+    [self updateSelectedAppearance];
+}
+
 @end

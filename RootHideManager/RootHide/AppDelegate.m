@@ -220,7 +220,7 @@ NSString *const RHDetectionDidChangeNotification = @"RHDetectionDidChangeNotific
     UINavigationController *cleanNavigationController = [[UINavigationController alloc] initWithRootViewController:cleanController];
     UINavigationController *setNavigationController = [[UINavigationController alloc] initWithRootViewController:setController];
     
-    UITabBarController *tabBarController = [[UITabBarController alloc] init];
+    RHFloatingTabBarController *tabBarController = [[RHFloatingTabBarController alloc] init];
     tabBarController.viewControllers = @[listNavigationController, cleanNavigationController, setNavigationController];
     
     //
