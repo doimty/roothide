@@ -3,7 +3,9 @@
 #import "BlacklistViewController.h"
 #include "AppDelegate.h"
 #import "AppInfo.h"
+#import "UIComponent/RHTheme.h"
 
+#include <math.h>
 #include <sys/sysctl.h>
 
 bool hasTrollstoreMarker(const char* path);
@@ -15,7 +17,7 @@ bool isRemovableBundlePath(const char* path);
 - (NSArray*)allInstalledApplications;
 @end
 
-@interface BlacklistViewController () {
+@interface BlacklistViewController () <UIGestureRecognizerDelegate> {
     UISearchController *searchController;
     NSArray *applications;
     NSArray *appsArray;
@@ -24,12 +26,245 @@ bool isRemovableBundlePath(const char* path);
     BOOL isFiltered;
     
     BOOL blacklistDisabled;
-    BOOL spinlockFixApplied;
+    BOOL detectionExpanded;
+    CGFloat lastLayoutWidth;
 }
 
 @end
 
 @implementation BlacklistViewController
+
+- (BOOL)isIOS15Arm64e {
+    static BOOL result = NO;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion == 15) {
+            cpu_subtype_t cpusubtype = 0;
+            size_t len = sizeof(cpusubtype);
+            sysctlbyname("hw.cpusubtype", &cpusubtype, &len, NULL, 0);
+            result = (cpusubtype & ~CPU_SUBTYPE_MASK) == CPU_SUBTYPE_ARM64E;
+        }
+    });
+    return result;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
+    for (UIView *view = touch.view; view && view != gestureRecognizer.view; view = view.superview) {
+        if ([view isKindOfClass:UIControl.class]) return NO;
+    }
+    return YES;
+}
+
+- (void)detectionDidChange:(NSNotification *)notification {
+    dispatch_async(dispatch_get_main_queue(), ^{ [self refreshDetectionHeader]; });
+}
+
+- (void)toggleDetectionCard {
+    detectionExpanded = !detectionExpanded;
+    [self refreshDetectionHeader];
+}
+
+- (void)dismissDetectionCard {
+    RHDetectionCenter.shared.dismissedThisLaunch = YES;
+    [self refreshDetectionHeader];
+}
+
+- (void)refreshDetectionHeader {
+    RHDetectionCenter *center = RHDetectionCenter.shared;
+    NSArray<NSDictionary<NSString *, NSString *> *> *items = center.items;
+    if (![RHDetectionCenter cardEnabled] || center.dismissedThisLaunch || items.count == 0) {
+        self.tableView.tableHeaderView = nil;
+        return;
+    }
+
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (width <= 0) return;
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 1)];
+    RHCardView *card = [[RHCardView alloc] init];
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    card.washColor = RHTheme.warningWashColor;
+    [container addSubview:card];
+    [NSLayoutConstraint activateConstraints:@[
+        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
+        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
+        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8]
+    ]];
+
+    UIStackView *content = [[UIStackView alloc] init];
+    content.axis = UILayoutConstraintAxisVertical;
+    content.spacing = 12;
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:content];
+    [NSLayoutConstraint activateConstraints:@[
+        [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+        [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
+        [content.topAnchor constraintEqualToAnchor:card.topAnchor constant:16],
+        [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-16]
+    ]];
+
+    UIStackView *summary = [[UIStackView alloc] init];
+    summary.axis = UILayoutConstraintAxisHorizontal;
+    summary.alignment = UIStackViewAlignmentCenter;
+    summary.spacing = 12;
+    UIImageView *tile = [[UIImageView alloc] initWithImage:[RHTheme tileImageWithSymbol:@"exclamationmark" color:RHTheme.warningColor size:30]];
+    [tile.widthAnchor constraintEqualToConstant:30].active = YES;
+    [tile.heightAnchor constraintEqualToConstant:30].active = YES;
+    [summary addArrangedSubview:tile];
+
+    UIStackView *labels = [[UIStackView alloc] init];
+    labels.axis = UILayoutConstraintAxisVertical;
+    labels.spacing = 3;
+    UILabel *title = [[UILabel alloc] init];
+    title.text = [NSString stringWithFormat:Localized(@"%lu jailbreak traces detected"), (unsigned long)items.count];
+    title.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
+    title.textColor = RHTheme.textColor;
+    title.numberOfLines = 0;
+    title.adjustsFontForContentSizeCategory = YES;
+    UILabel *subtitle = [[UILabel alloc] init];
+    subtitle.text = detectionExpanded ? Localized(@"Some apps may detect the jailbreak") : Localized(@"Some apps may detect the jailbreak · Tap to view");
+    subtitle.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+    subtitle.textColor = RHTheme.secondaryTextColor;
+    subtitle.numberOfLines = 0;
+    subtitle.adjustsFontForContentSizeCategory = YES;
+    [labels addArrangedSubview:title];
+    [labels addArrangedSubview:subtitle];
+    [summary addArrangedSubview:labels];
+
+    UIButton *close = [UIButton buttonWithType:UIButtonTypeSystem];
+    [close.widthAnchor constraintEqualToConstant:44].active = YES;
+    [close.heightAnchor constraintEqualToConstant:44].active = YES;
+    [close setImage:[UIImage systemImageNamed:(detectionExpanded ? @"chevron.up" : @"xmark")] forState:UIControlStateNormal];
+    close.tintColor = RHTheme.secondaryTextColor;
+    if (!detectionExpanded) close.accessibilityLabel = Localized(@"Don't show again this launch");
+    [close addTarget:self action:(detectionExpanded ? @selector(toggleDetectionCard) : @selector(dismissDetectionCard)) forControlEvents:UIControlEventTouchUpInside];
+    [summary addArrangedSubview:close];
+    [content addArrangedSubview:summary];
+
+    if (detectionExpanded) {
+        for (NSUInteger idx = 0; idx < items.count; idx++) {
+            NSDictionary *item = items[idx];
+            UIStackView *row = [[UIStackView alloc] init];
+            row.axis = UILayoutConstraintAxisHorizontal;
+            row.alignment = UIStackViewAlignmentTop;
+            row.spacing = 10;
+            UIView *dot = [[UIView alloc] init];
+            dot.backgroundColor = RHTheme.warningColor;
+            dot.layer.cornerRadius = 3.5;
+            [dot.widthAnchor constraintEqualToConstant:7].active = YES;
+            [dot.heightAnchor constraintEqualToConstant:7].active = YES;
+            [row addArrangedSubview:dot];
+
+            UIStackView *textStack = [[UIStackView alloc] init];
+            textStack.axis = UILayoutConstraintAxisVertical;
+            textStack.spacing = 3;
+            UILabel *itemTitle = [[UILabel alloc] init];
+            itemTitle.text = item[@"title"] ?: @"";
+            itemTitle.font = [RHTheme fontOfSize:15 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+            itemTitle.textColor = RHTheme.textColor;
+            itemTitle.numberOfLines = 0;
+            itemTitle.adjustsFontForContentSizeCategory = YES;
+            [textStack addArrangedSubview:itemTitle];
+            NSString *detail = item[@"detail"] ?: @"";
+            if (detail.length) {
+                UILabel *itemDetail = [[UILabel alloc] init];
+                itemDetail.text = detail;
+                itemDetail.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+                itemDetail.textColor = RHTheme.secondaryTextColor;
+                itemDetail.numberOfLines = 0;
+                itemDetail.adjustsFontForContentSizeCategory = YES;
+                [textStack addArrangedSubview:itemDetail];
+            }
+            [row addArrangedSubview:textStack];
+            [content addArrangedSubview:row];
+            if (idx + 1 < items.count) {
+                UIView *separator = [[UIView alloc] init];
+                separator.backgroundColor = RHTheme.separatorColor;
+                [separator.heightAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale].active = YES;
+                [content addArrangedSubview:separator];
+            }
+        }
+        UIButton *dismiss = [UIButton buttonWithType:UIButtonTypeSystem];
+        [dismiss setTitle:Localized(@"Don't show again this launch") forState:UIControlStateNormal];
+        dismiss.titleLabel.font = [RHTheme fontOfSize:15 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
+        dismiss.titleLabel.adjustsFontForContentSizeCategory = YES;
+        [dismiss setTitleColor:RHTheme.accentColor forState:UIControlStateNormal];
+        [dismiss.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
+        dismiss.contentHorizontalAlignment = UIControlContentHorizontalAlignmentRight;
+        [dismiss addTarget:self action:@selector(dismissDetectionCard) forControlEvents:UIControlEventTouchUpInside];
+        [content addArrangedSubview:dismiss];
+    }
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(toggleDetectionCard)];
+    tap.delegate = self;
+    [card addGestureRecognizer:tap];
+    CGFloat height = [container systemLayoutSizeFittingSize:CGSizeMake(width, UIViewNoIntrinsicMetric)
+                           withHorizontalFittingPriority:UILayoutPriorityRequired
+                                 verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
+    container.frame = CGRectMake(0, 0, width, ceil(height));
+    self.tableView.tableHeaderView = container;
+}
+
+- (void)refreshSpinlockFooter {
+    // Same condition as the old pop-up: iOS 15 arm64e with the spinlock fix applied.
+    if (![self isIOS15Arm64e] || ![[AppDelegate getDefaultsForKey:@"spinlockFixApplied"] boolValue]) {
+        self.tableView.tableFooterView = nil;
+        return;
+    }
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (width <= 0) return;
+    UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 1)];
+    UIStackView *row = [[UIStackView alloc] init];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.alignment = UIStackViewAlignmentTop;
+    row.spacing = 8;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [footer addSubview:row];
+    [NSLayoutConstraint activateConstraints:@[
+        [row.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:20],
+        [row.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor constant:-20],
+        [row.topAnchor constraintEqualToAnchor:footer.topAnchor constant:14],
+        [row.bottomAnchor constraintEqualToAnchor:footer.bottomAnchor constant:-14]
+    ]];
+    UILabel *mark = [[UILabel alloc] init];
+    mark.text = @"!";
+    mark.textColor = RHTheme.warningColor;
+    mark.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleFootnote];
+    mark.adjustsFontForContentSizeCategory = YES;
+    [mark setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [mark setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [row addArrangedSubview:mark];
+    UILabel *message = [[UILabel alloc] init];
+    NSString *warning = Localized(@"\nFor iOS15 A12+ devices:\n\nthe blacklisted app will have its app extension disabled, and may cause a spinlock panic when the app is running in the foreground/background.\n\nYou can first try disabling tweak injection for this app in Choicy, and only blacklist the app if it doesn't work.");
+    message.text = [warning stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    message.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleFootnote];
+    message.textColor = RHTheme.secondaryTextColor;
+    message.numberOfLines = 0;
+    message.adjustsFontForContentSizeCategory = YES;
+    [row addArrangedSubview:message];
+    CGFloat height = [footer systemLayoutSizeFittingSize:CGSizeMake(width, UIViewNoIntrinsicMetric)
+                        withHorizontalFittingPriority:UILayoutPriorityRequired
+                              verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
+    footer.frame = CGRectMake(0, 0, width, ceil(height));
+    self.tableView.tableFooterView = footer;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (fabs(width - lastLayoutWidth) > 0.5) {
+        lastLayoutWidth = width;
+        [self refreshDetectionHeader];
+        [self refreshSpinlockFooter];
+    }
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if (self.isViewLoaded && ![self.traitCollection.preferredContentSizeCategory isEqualToString:previousTraitCollection.preferredContentSizeCategory]) {
+        [self refreshDetectionHeader];
+        [self refreshSpinlockFooter];
+    }
+}
 
 + (instancetype)sharedInstance {
     static BlacklistViewController* sharedInstance = nil;
@@ -79,25 +314,33 @@ bool isRemovableBundlePath(const char* path);
     [super viewDidLoad];
     self.navigationController.navigationBar.hidden = NO;
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleInsetGrouped];
-    self.tableView.tableFooterView = [[UIView alloc] init];
+    self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
+    self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.separatorColor = RHTheme.separatorColor;
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 66;
+    self.definesPresentationContext = YES;
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
+    self.navigationController.navigationBar.prefersLargeTitles = YES;
     
     [self setTitle:Localized(@"Blacklist")];
     
     self->blacklistDisabled = [[AppDelegate getDefaultsForKey:@"blacklistDisabled"] boolValue];
-    self->spinlockFixApplied = [[AppDelegate getDefaultsForKey:@"spinlockFixApplied"] boolValue];
+    detectionExpanded = NO;
     
     isFiltered = false;
     
     searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
     searchController.searchBar.delegate = self;
     searchController.searchBar.placeholder = Localized(@"name or identifier");
-    searchController.searchBar.barTintColor = [UIColor whiteColor];
+    searchController.obscuresBackgroundDuringPresentation = NO;
+    searchController.searchBar.tintColor = RHTheme.accentColor;
     searchController.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleBottomMargin;
     self.navigationItem.searchController = searchController;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
     
     UIRefreshControl *refreshControl = [[UIRefreshControl alloc] init];
-    refreshControl.tintColor = [UIColor grayColor];
+    refreshControl.tintColor = RHTheme.secondaryTextColor;
     [refreshControl addTarget:self action:@selector(manualRefresh) forControlEvents:UIControlEventValueChanged];
     self.tableView.refreshControl = refreshControl;
     
@@ -106,6 +349,10 @@ bool isRemovableBundlePath(const char* path);
     
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(autoRefresh)
                                           name:UIApplicationWillEnterForegroundNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(detectionDidChange:)
+                                                  name:RHDetectionDidChangeNotification object:nil];
+    [self refreshDetectionHeader];
+    [self refreshSpinlockFooter];
 }
 
 - (void)startRefresh:(BOOL)resort {
@@ -134,6 +381,8 @@ bool isRemovableBundlePath(const char* path);
     [super viewWillAppear:animated];
     [self.tableView.refreshControl beginRefreshing];
     [self.tableView.refreshControl endRefreshing];
+    [self refreshDetectionHeader];
+    [self refreshSpinlockFooter];
 }
 
 - (NSArray*)sortAppList:(BOOL)sortWithStatus {
@@ -246,14 +495,24 @@ bool isRemovableBundlePath(const char* path);
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"Cell"];
+    cell.backgroundColor = RHTheme.cardColor;
     
     RHMInstalledAppInfo* app = isFiltered? filteredApps[indexPath.row] : appsArray[indexPath.row];
     
     UIImage *image = app.icon;
-    cell.imageView.image = [self imageWithImage:image scaledToSize:CGSizeMake(40, 40)];
+    cell.imageView.image = [self imageWithImage:image scaledToSize:CGSizeMake(38, 38)];
+    cell.imageView.layer.cornerRadius = 9;
+    cell.imageView.layer.cornerCurve = kCACornerCurveContinuous;
+    cell.imageView.clipsToBounds = YES;
     
     cell.textLabel.text = app.name;
     cell.detailTextLabel.text = app.bundleIdentifier;
+    cell.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+    cell.textLabel.textColor = RHTheme.textColor;
+    cell.textLabel.adjustsFontForContentSizeCategory = YES;
+    cell.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+    cell.detailTextLabel.textColor = RHTheme.secondaryTextColor;
+    cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
     
     UISwitch *theSwitch = [[UISwitch alloc] init];
     
@@ -362,26 +621,7 @@ bool isRemovableBundlePath(const char* path);
         }
     }
     
-    static bool iOS15Arm64e = false;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        if(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion==15)
-        {
-            cpu_subtype_t cpusubtype = 0;
-            size_t len = sizeof(cpusubtype);
-            sysctlbyname("hw.cpusubtype", &cpusubtype, &len, NULL, 0);
-            iOS15Arm64e = (cpusubtype & ~CPU_SUBTYPE_MASK) == CPU_SUBTYPE_ARM64E;
-        }
-    });
-
-    if(iOS15Arm64e && spinlockFixApplied)
-    {
-        static BOOL Alerted = NO;
-        if(!Alerted && switchInCell.on) {
-            Alerted = YES;
-            [AppDelegate showMessage:Localized(@"\nFor iOS15 A12+ devices:\n\nthe blacklisted app will have its app extension disabled, and may cause a spinlock panic when the app is running in the foreground/background.\n\nYou can first try disabling tweak injection for this app in Choicy, and only blacklist the app if it doesn't work.") title:Localized(@"Warning")];
-        }
-    }
+    // The iOS 15 A12+ spinlock warning is no longer a pop-up: it is the list footer (refreshSpinlockFooter).
     
     NSMutableDictionary* appconfig = [AppDelegate getDefaultsForKey:@"appconfig"];
     if(!appconfig) appconfig = [[NSMutableDictionary alloc] init];
