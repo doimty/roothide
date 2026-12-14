@@ -542,7 +542,7 @@ bool isRemovableBundlePath(const char* path);
     base.backgroundColor = RHTheme.cardColor;
     base.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
     cell.configurationUpdateHandler = ^(UITableViewCell *updatedCell, UICellConfigurationState *state) {
-        UIBackgroundConfiguration *background = [base updatedForState:state];
+        UIBackgroundConfiguration *background = [base updatedConfigurationForState:state];
         if (state.isHighlighted || state.isSelected) {
             background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.12];
             background.visualEffect = nil;
