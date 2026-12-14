@@ -1219,7 +1219,7 @@ final class RepoManager {
             expectedFiles.append("partial")
 
             files.removeAll { expectedFiles.contains($0.lastPathComponent) }
-            files.forEach(deleteFileAsRoot)
+            deleteFilesAsRoot(files)
             #endif
             
             //dismiss progress bar for broken repos

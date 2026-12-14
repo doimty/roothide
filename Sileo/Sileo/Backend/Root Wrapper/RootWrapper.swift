@@ -293,6 +293,23 @@ func deleteFileAsRoot(_ url: URL) {
     #endif
 }
 
+func deleteFilesAsRoot(_ urls: [URL]) {
+    NSLog("SileoLog: deleteFilesAsRoot count=\(urls.count)")
+    let existingURLs = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
+    guard !existingURLs.isEmpty else { return }
+
+    #if targetEnvironment(simulator) || TARGET_SANDBOX
+    existingURLs.forEach { try? FileManager.default.removeItem(at: $0) }
+    #else
+    let batchSize = 128
+    for startIndex in stride(from: 0, to: existingURLs.count, by: batchSize) {
+        let endIndex = min(startIndex + batchSize, existingURLs.count)
+        let paths = existingURLs[startIndex..<endIndex].map { rootfs($0.path) }
+        spawnAsRoot(args: [CommandPath.rm, "-rf", "--"] + paths)
+    }
+    #endif
+}
+
 func hardLinkAsRoot(from: URL, to: URL) {
     //this may cause the file status to be out of sync with `ln`, and `ln -f` command will automatically overwrite the target file
 //    deleteFileAsRoot(to)
