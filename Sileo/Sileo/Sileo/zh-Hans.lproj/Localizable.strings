@@ -26,9 +26,9 @@
 "Sileo_Team" = "Sileo 团队";
 "Warning" = "警告";
 "Edit" = "编辑";
-"Why" = "Why";
-"Deny" = "Deny";
-"Accept" = "Accept";
+"Why" = "为什么";
+"Deny" = "拒绝";
+"Accept" = "接受";
 
 // Popup messages
 "Background_App_Refresh" = "后台App刷新";
@@ -235,11 +235,40 @@
 "View_Depiction" = "查看介绍";
 
 "Copy_ID" = "复制 ID";
-"Canister_Policy" = "Canister Privacy Policy";
-"Download_Analytics" = "Download Analytics";
-"Provided_Canister" = "Provided by Canister";
-"Data_Collected" = "Data collected is used to update the featured page and various recommendation sources.";
-"Change_Later" = "You can always change your choice later.";
-"Whats_Collected" = "What's Collected";
-"Non_Identifying" = "Only package and non-identifying device information is collected.";
-"Privacy_Policy" = "Privacy Policy";
+"Canister_Policy" = "Canister 隐私政策";
+"Download_Analytics" = "下载分析数据";
+"Provided_Canister" = "由 Canister 提供";
+"Data_Collected" = "收集的数据用于更新精选页面和各种推荐来源。";
+"Change_Later" = "您随时可以更改此选择。";
+"Whats_Collected" = "收集了哪些数据";
+"Non_Identifying" = "仅收集软件包信息和无法识别个人身份的设备信息。";
+"Privacy_Policy" = "隐私政策";
+
+/* roothide additions */
+"%@ by %@ has been updated to version %@ on %@" = "软件包 %@（开发者：%@）已更新至版本 %@，时间：%@";
+"Authenticate to complete your purchase" = "请先验证身份以完成购买";
+"New Update" = "有新更新";
+"New updates for %d packages are available" = "有 %d 个软件包可更新";
+"Not Updated" = "未更新";
+"Package Unavailable" = "软件包不可用";
+"RootHide Packages" = "RootHide 软件包";
+"Select Version" = "选择版本";
+"Select the version of the package to install" = "选择要安装的软件包版本";
+"Sileo" = "Sileo";
+"Updates Available" = "有可用更新";
+"RootHide_Unsupported_Package_Body" = "%@（%@）\n\n您可以联系此软件包的开发者，请其提供 RootHide 兼容版本；也可以尝试使用 roothide Patcher 转换。";
+"please contact @roothideDev to update it" = "请联系 @roothideDev 更新此软件包";
+"Bad_Deb" = "无效的 deb 文件";
+"Deb_Read_Failure" = "无法读取提供的 deb 文件";
+"No_RootHide_Packages" = "没有 RootHide 软件包";
+"Retry" = "重试";
+"Form_Submit_Error_Message" = "提交表单时发生错误。";
+"Add_Theme" = "添加主题";
+"Please_Set_Theme_Name" = "请设置主题名称。";
+"Theme_Name_Unavailable" = "无法使用此名称";
+"Theme_Name_Already_Used" = "名称“%@”已被使用";
+"Reset" = "重置";
+"Import_Repos" = "导入软件源";
+"Add_Repos" = "添加软件源";
+"Copy" = "复制";
+"Error_Prefix" = "错误：%@";

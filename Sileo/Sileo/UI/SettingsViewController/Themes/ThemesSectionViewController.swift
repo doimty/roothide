@@ -28,7 +28,7 @@ class ThemesSectionViewController: BaseSettingsViewController {
             tableView?.reloadData()
             print("Imported theme(s)")
         } catch {
-            let controller = UIAlertController(title: String(localizationKey: "Couldnt_Import_Themes", type: .error), message: "Error: \(error.localizedDescription)", preferredStyle: .alert)
+            let controller = UIAlertController(title: String(localizationKey: "Couldnt_Import_Themes", type: .error), message: String(format: String(localizationKey: "Error_Prefix"), error.localizedDescription), preferredStyle: .alert)
             self.present(controller, animated: true, completion: nil)
         }
         
@@ -49,7 +49,7 @@ class ThemesSectionViewController: BaseSettingsViewController {
     
     @objc
     func promptController() {
-        let controller = UIAlertController(title: "Add Theme", message: nil, preferredStyle: .actionSheet)
+        let controller = UIAlertController(title: String(localizationKey: "Add_Theme"), message: nil, preferredStyle: .actionSheet)
         controller.addAction(.init(title: String(localizationKey: "Create_Theme"), style: .default, handler: { _ in
             let creatorVC = ThemeCreatorViewController(style: .grouped)
             creatorVC.sectionVC = self

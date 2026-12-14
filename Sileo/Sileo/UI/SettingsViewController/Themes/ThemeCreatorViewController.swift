@@ -124,7 +124,7 @@ class ThemeCreatorViewController: BaseSettingsViewController {
         }
         
         let resetButton = UIButton(type: .system)
-        resetButton.setTitle("Reset", for: .normal)
+        resetButton.setTitle(String(localizationKey: "Reset"), for: .normal)
         resetButton.translatesAutoresizingMaskIntoConstraints = false
         resetButton.addTarget(self, action: #selector(resetToDefaults), for: .touchUpInside)
         original.addSubview(resetButton)
@@ -157,16 +157,16 @@ class ThemeCreatorViewController: BaseSettingsViewController {
         case 2:
             tableView.deselectRow(at: indexPath, animated: true)
             guard let themeName = themeName else {
-                let controller = UIAlertController(title: "Please set a name.", message: nil, preferredStyle: .alert)
-                controller.addAction(.init(title: "OK", style: .cancel))
+                let controller = UIAlertController(title: String(localizationKey: "Please_Set_Theme_Name"), message: nil, preferredStyle: .alert)
+                controller.addAction(.init(title: String(localizationKey: "OK"), style: .cancel))
                 self.present(controller, animated: true, completion: nil)
                 return
             }
             
             // make sure the name isn't already being used
             guard !SileoThemeManager.shared.themeList.contains(where: { $0.name==themeName || String(localizationKey: $0.name) == themeName }) else {
-                let controller = UIAlertController(title: "Cannot use name", message: "The name \"\(themeName)\" is already being used", preferredStyle: .alert)
-                controller.addAction(.init(title: "OK", style: .cancel, handler: nil))
+                let controller = UIAlertController(title: String(localizationKey: "Theme_Name_Unavailable"), message: String(format: String(localizationKey: "Theme_Name_Already_Used"), themeName), preferredStyle: .alert)
+                controller.addAction(.init(title: String(localizationKey: "OK"), style: .cancel, handler: nil))
                 self.present(controller, animated: true, completion: nil)
                 return
             }

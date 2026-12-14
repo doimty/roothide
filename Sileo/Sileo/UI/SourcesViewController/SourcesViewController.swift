@@ -261,15 +261,15 @@ final class SourcesViewController: SileoViewController {
             } else {
                 nav.leftBarButtonItem = UIBarButtonItem(title: String(localizationKey: "Edit"), style: .done, target: self, action: #selector(self.toggleEditing(_:)))
                 if #available(iOS 14.0, *) {
-                    let promptAddRepoAction = UIAction(title: "Add Repo", image: .init(systemName: "plus.circle")) { _ in
+                    let promptAddRepoAction = UIAction(title: String(localizationKey: "Add_Source.Title"), image: .init(systemName: "plus.circle")) { _ in
                         self.addSource(nil)
                     }
                     
-                    let importReposAction = UIAction(title: "Import Repos", image: .init(systemName: "archivebox")) { _ in
+                    let importReposAction = UIAction(title: String(localizationKey: "Import_Repos"), image: .init(systemName: "archivebox")) { _ in
                         self.promptImportRepos()
                     }
                     
-                    let menu = UIMenu(title: "Add Repos", children: [promptAddRepoAction, importReposAction])
+                    let menu = UIMenu(title: String(localizationKey: "Add_Repos"), children: [promptAddRepoAction, importReposAction])
                     nav.rightBarButtonItem = UIBarButtonItem(systemItem: .add, primaryAction: promptAddRepoAction, menu: menu)
                 } else {
                     nav.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(self.addSource(_:)))
@@ -944,15 +944,15 @@ extension SourcesViewController: UITableViewDelegate { // UITableViewDelegate
     func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         UIContextMenuConfiguration(identifier: nil,
                                    previewProvider: nil) { [weak self] _ in
-            let copyAction = UIAction(title: "Copy") { [weak self] _ in
+            let copyAction = UIAction(title: String(localizationKey: "Copy")) { [weak self] _ in
                 let repo = self?.sortedRepoList[indexPath.row]
                 UIPasteboard.general.string = repo?.aptSource
             }
-            let deleteAction = UIAction(title: "Remove") { [weak self] _ in
+            let deleteAction = UIAction(title: String(localizationKey: "Remove")) { [weak self] _ in
                 guard let strong = self else { return }
                 strong.deleteRepo(at: indexPath)
             }
-            let refreshAction = UIAction(title: "Refresh") { [weak self] _ in
+            let refreshAction = UIAction(title: String(localizationKey: "Refresh")) { [weak self] _ in
                 guard let strong = self else { return }
                 let repo = strong.sortedRepoList[indexPath.row]
                 strong.updateSpecific([repo])

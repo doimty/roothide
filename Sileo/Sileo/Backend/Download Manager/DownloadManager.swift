@@ -933,7 +933,7 @@ final class DownloadManager {
                     
                     let title = String(localizationKey: "Not Updated")
                     
-                    let msg = IncompatibleRepo ? String(localizationKey: "please contact @roothideDev to update it") : String(localizationKey: "\(package.package)(\(package.version))\n\nYou can contact the developer of this package to update it for roothide, or you can try to convert it via roothide Patcher.")
+                    let msg = IncompatibleRepo ? String(localizationKey: "please contact @roothideDev to update it") : String(format: String(localizationKey: "RootHide_Unsupported_Package_Body"), package.package, package.version)
                     
                     let alert = UIAlertController(title: title, message: msg, preferredStyle: .alert)
                     
