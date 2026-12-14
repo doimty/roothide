@@ -3,6 +3,7 @@
 #import "BlacklistViewController.h"
 #import "varCleanController.h"
 #import "SettingViewController.h"
+#import "RHTheme.h"
 #include "NSJSONSerialization+Comments.h"
 
 #include <zlib.h>
@@ -12,6 +13,69 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <IOKit/IOKitLib.h>
+
+NSString *const RHDetectionDidChangeNotification = @"RHDetectionDidChangeNotification";
+
+@implementation RHDetectionCenter {
+    NSMutableArray<NSDictionary<NSString *, NSString *> *> *_mutableItems;
+    BOOL _dismissedThisLaunch;
+}
+
++ (instancetype)shared {
+    static RHDetectionCenter *center;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        center = [[self alloc] init];
+        center->_mutableItems = [NSMutableArray array];
+    });
+    return center;
+}
+
+- (NSArray<NSDictionary<NSString *,NSString *> *> *)items {
+    @synchronized (self) {
+        return [_mutableItems copy];
+    }
+}
+
+- (void)addItemWithTitle:(NSString *)title detail:(NSString *)detail {
+    dispatch_block_t update = ^{
+        @synchronized (self) {
+            for (NSDictionary<NSString *, NSString *> *item in self->_mutableItems) {
+                if ([item[@"title"] isEqualToString:title]) return;
+            }
+            [self->_mutableItems addObject:@{@"title": title, @"detail": detail ?: @""}];
+        }
+        [[NSNotificationCenter defaultCenter] postNotificationName:RHDetectionDidChangeNotification object:self];
+    };
+    if ([NSThread isMainThread]) update();
+    else dispatch_async(dispatch_get_main_queue(), update);
+}
+
+- (BOOL)dismissedThisLaunch {
+    @synchronized (self) {
+        return _dismissedThisLaunch;
+    }
+}
+
+- (void)setDismissedThisLaunch:(BOOL)dismissedThisLaunch {
+    dispatch_block_t update = ^{
+        @synchronized (self) {
+            self->_dismissedThisLaunch = dismissedThisLaunch;
+        }
+        if (dismissedThisLaunch) {
+            [[NSNotificationCenter defaultCenter] postNotificationName:RHDetectionDidChangeNotification object:self];
+        }
+    };
+    if ([NSThread isMainThread]) update();
+    else dispatch_async(dispatch_get_main_queue(), update);
+}
+
++ (BOOL)cardEnabled {
+    id value = [AppDelegate getDefaultsForKey:@"detectionCardEnabled"];
+    return value ? [value boolValue] : YES;
+}
+
+@end
 
 @implementation AppDelegate
 
@@ -65,10 +129,6 @@
         [alert addAction:[UIAlertAction actionWithTitle:Localized(@"Got It") style:UIAlertActionStyleDefault handler:nil]];
         [self showAlert:alert];
     });
-}
-
-+ (void)showDetectionWarning:(NSString*)msg {
-    [AppDelegate showMessage:[NSString stringWithFormat:@"%@\n\n%@\n",Localized(@"⚠️Jailbreak Detection Warning⚠️"),msg] title:Localized(@"⚠️Warning⚠️")];
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
@@ -144,13 +204,14 @@
     self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     // Match the system launch screen background in light and dark appearances.
     self.window.backgroundColor = [UIColor systemBackgroundColor];
+    [RHTheme installAppearanceOnWindow:self.window];
     
     BlacklistViewController *listController = [BlacklistViewController sharedInstance];
     varCleanController *cleanController = [varCleanController sharedInstance];
     SettingViewController *setController = [SettingViewController sharedInstance];
     
     
-    listController.tabBarItem = [[UITabBarItem alloc] initWithTitle:NSLocalizedString(@"Blacklist",@"") image:[UIImage systemImageNamed:@"list.bullet.circle"] tag:0];
+    listController.tabBarItem = [[UITabBarItem alloc] initWithTitle:NSLocalizedString(@"Blacklist",@"") image:[UIImage systemImageNamed:@"list.bullet"] tag:0];
     cleanController.tabBarItem = [[UITabBarItem alloc] initWithTitle:NSLocalizedString(@"varClean",@"") image:[UIImage systemImageNamed:@"trash"] tag:1];
     setController.tabBarItem = [[UITabBarItem alloc] initWithTitle:NSLocalizedString(@"Settings",@"") image:[UIImage systemImageNamed:@"gearshape"] tag:2];
     
@@ -222,7 +283,7 @@
                 [items addObject:[NSString stringWithFormat:@"\"%@\"",obj]];
             }];
             
-            [AppDelegate showDetectionWarning:[NSString stringWithFormat:@"%@:\n\n%@\n\n(%@)",Localized(@"Legacy rootless jailbreak(s)"), [items componentsJoinedByString:@"\n\n"], Localized(@"*WARNING*: Don't touch any other files in /private/preboot/, otherwise it will cause bootloop")]];
+            [[RHDetectionCenter shared] addItemWithTitle:Localized(@"Legacy rootless jailbreak(s)") detail:[NSString stringWithFormat:@"%@\n%@", [items componentsJoinedByString:@"\n"], Localized(@"*WARNING*: Don't touch any other files in /private/preboot/, otherwise it will cause bootloop")]];
             
             BOOL RootUserRemountPreboot(void);
             RootUserRemountPreboot();
@@ -256,10 +317,10 @@
     {
         NSMutableArray* items = [NSMutableArray new];
         for(NSString* mnt in unknownBindMounts) {
-            [items addObject:[NSString stringWithFormat:@"\n\"%@\"", mnt]];
+            [items addObject:mnt];
         }
         
-        [AppDelegate showDetectionWarning:[NSString stringWithFormat:@"%@:\n%@\n",Localized(@"Unknown Bindfs Mount(s)"),[items componentsJoinedByString:@"\n"]]];
+        [[RHDetectionCenter shared] addItemWithTitle:Localized(@"Unknown Bindfs Mount(s)") detail:[items componentsJoinedByString:@"\n"]];
     }
     
     dispatch_async(dispatch_get_global_queue(0, 0), ^{
@@ -277,7 +338,7 @@
             BOOL detected = NO;
             
             if(connect(s, (struct sockaddr*)&a, sizeof(a)) == 0) {
-                [AppDelegate showDetectionWarning:Localized(@"SSH Server has been installed, you can uninstall it via Sileo/Zebra.")];
+                [[RHDetectionCenter shared] addItemWithTitle:Localized(@"SSH Server has been installed, you can uninstall it via Sileo/Zebra.") detail:@""];
                 
                 detected = YES;
             }
@@ -298,7 +359,7 @@
         a.sin_port = htons(44);
 
         if(connect(s, (struct sockaddr*)&a, sizeof(a)) == 0) {
-            [AppDelegate showDetectionWarning:Localized(@"Dropbear has been installed, you can uninstall it via Sileo/Zebra.")];
+            [[RHDetectionCenter shared] addItemWithTitle:Localized(@"Dropbear has been installed, you can uninstall it via Sileo/Zebra.") detail:@""];
         }
         
         close(s);
@@ -314,7 +375,7 @@
         a.sin_port = htons(27042);
         
         if(connect(s, (struct sockaddr*)&a, sizeof(a)) == 0) {
-            [AppDelegate showDetectionWarning:Localized(@"Frida Server has been installed, you can uninstall it via Sileo/Zebra.")];
+            [[RHDetectionCenter shared] addItemWithTitle:Localized(@"Frida Server has been installed, you can uninstall it via Sileo/Zebra.") detail:@""];
         }
         
         close(s);
@@ -323,7 +384,7 @@
     NSDictionary *proxySettings = (__bridge NSDictionary *)(CFNetworkCopySystemProxySettings());
     NSNumber* vpn = proxySettings[(NSString *)kCFNetworkProxiesHTTPEnable];
     if(vpn && vpn.boolValue) {
-        [AppDelegate showDetectionWarning:Localized(@"Some apps may refuse to run because a VPN/Proxy is enabled.")];
+        [[RHDetectionCenter shared] addItemWithTitle:Localized(@"Some apps may refuse to run because a VPN/Proxy is enabled.") detail:@""];
     }
     
     return YES;

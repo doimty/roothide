@@ -1,6 +1,16 @@
 #import <UIKit/UIKit.h>
 #include "roothide.h"
 
+extern NSString *const RHDetectionDidChangeNotification;
+
+@interface RHDetectionCenter : NSObject
++ (instancetype)shared;
+@property (readonly) NSArray<NSDictionary<NSString *, NSString *> *> *items;
+- (void)addItemWithTitle:(NSString *)title detail:(NSString *)detail;
+@property (nonatomic) BOOL dismissedThisLaunch;
++ (BOOL)cardEnabled;
+@end
+
 @interface AppDelegate : UIResponder <UIApplicationDelegate>
 
 @property (strong, nonatomic) UIWindow *window;
