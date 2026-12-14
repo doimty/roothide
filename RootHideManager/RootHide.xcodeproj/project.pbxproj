@@ -22,6 +22,7 @@
 		BFA3034B2A47EBA800DC242C /* BlacklistViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BFA303492A47EBA800DC242C /* BlacklistViewController.m */; };
 		BFA3034C2A47EBA800DC242C /* AppInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = BFA3034A2A47EBA800DC242C /* AppInfo.m */; };
 		BFD8B9732A4BD68D007CCEB8 /* SettingViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BFD8B9722A4BD68D007CCEB8 /* SettingViewController.m */; };
+		C10000000000000000000003 /* RHTheme.m in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* RHTheme.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -67,6 +68,8 @@
 		BFD8B9712A4BD68D007CCEB8 /* SettingViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SettingViewController.h; sourceTree = "<group>"; };
 		BFD8B9722A4BD68D007CCEB8 /* SettingViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SettingViewController.m; sourceTree = "<group>"; };
 		BFE9353C27F753D30022D46C /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
+		C10000000000000000000001 /* RHTheme.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RHTheme.h; sourceTree = "<group>"; };
+		C10000000000000000000002 /* RHTheme.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RHTheme.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -145,6 +148,8 @@
 		BF0FF1BE2A5510C100FFA27E /* UIComponent */ = {
 			isa = PBXGroup;
 			children = (
+				C10000000000000000000001 /* RHTheme.h */,
+				C10000000000000000000002 /* RHTheme.m */,
 				BF0FF1C02A5510CE00FFA27E /* ZFCheckbox.h */,
 				BF0FF1BF2A5510CE00FFA27E /* ZFCheckbox.m */,
 			);
@@ -248,6 +253,7 @@
 				848148292D131A2800CB9FA9 /* AppDataCleaner.m in Sources */,
 				BFA3034B2A47EBA800DC242C /* BlacklistViewController.m in Sources */,
 				BF0FF1C12A5510CE00FFA27E /* ZFCheckbox.m in Sources */,
+				C10000000000000000000003 /* RHTheme.m in Sources */,
 				BFD8B9732A4BD68D007CCEB8 /* SettingViewController.m in Sources */,
 				BF0FF1BD2A550FFA00FFA27E /* varCleanController.m in Sources */,
 			);
