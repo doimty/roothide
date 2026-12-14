@@ -1,10 +1,6 @@
 #import "RHTheme.h"
-
-static const CGFloat RHFloatingBarHeight = 60.0;
-static const CGFloat RHFloatingBarItemWidth = 68.0;
-static const CGFloat RHFloatingBarHorizontalPadding = 5.0;
-static const CGFloat RHFloatingBarSelectionInset = 4.0;
-static const NSInteger RHFloatingTabIconViewTag = 18504;
+#import <objc/message.h>
+#include <math.h>
 
 static UIColor *RHColor(UIColor * (^provider)(UITraitCollection *traits)) {
     return [UIColor colorWithDynamicProvider:provider];
@@ -24,6 +20,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @implementation RHTheme
 
 + (CGFloat)cardCornerRadius { return 22.0; }
++ (CGFloat)cardContentInset { return 18.0; }
 + (CGFloat)insetGroupedHorizontalInset { return 20.0; }
 + (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x0E1116 : 0xF3F4F8); }); }
 + (UIColor *)cardColor { return RHColor(^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithRed:32/255.0 green:38/255.0 blue:50/255.0 alpha:0.58] : RHHexColor(0xFFFFFF); }); }
@@ -165,6 +162,124 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection { [super traitCollectionDidChange:previousTraitCollection]; if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) { self.backgroundColor = RHTheme.cardColor; [self updateBorderColors]; } }
 @end
 
+@interface RHListCell ()
+@property (nonatomic, strong, readwrite) UIImageView *leadingIconView;
+@property (nonatomic, strong, readwrite) UILabel *primaryLabel;
+@property (nonatomic, strong, readwrite) UILabel *secondaryLabel;
+@property (nonatomic, strong, readwrite) UIView *accessoryContainer;
+@property (nonatomic, strong) UIStackView *textStack;
+@property (nonatomic, strong) NSLayoutConstraint *accessoryWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *textTrailingToAccessory;
+@property (nonatomic, strong) NSLayoutConstraint *textTrailingToContent;
+@property (nonatomic, strong) NSLayoutConstraint *minimumHeightConstraint;
+@end
+
+@implementation RHListCell
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    if ((self = [super initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuseIdentifier])) {
+        self.backgroundColor = UIColor.clearColor;
+        self.contentView.backgroundColor = UIColor.clearColor;
+        self.selectionStyle = UITableViewCellSelectionStyleDefault;
+
+        _leadingIconView = [UIImageView new];
+        _leadingIconView.translatesAutoresizingMaskIntoConstraints = NO;
+        _leadingIconView.contentMode = UIViewContentModeScaleAspectFit;
+        _leadingIconView.clipsToBounds = YES;
+
+        _primaryLabel = [UILabel new];
+        _primaryLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        _primaryLabel.numberOfLines = 1;
+        _primaryLabel.adjustsFontForContentSizeCategory = YES;
+
+        _secondaryLabel = [UILabel new];
+        _secondaryLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        _secondaryLabel.numberOfLines = 0;
+        _secondaryLabel.adjustsFontForContentSizeCategory = YES;
+
+        _textStack = [[UIStackView alloc] initWithArrangedSubviews:@[_primaryLabel, _secondaryLabel]];
+        _textStack.translatesAutoresizingMaskIntoConstraints = NO;
+        _textStack.axis = UILayoutConstraintAxisVertical;
+        _textStack.alignment = UIStackViewAlignmentFill;
+        _textStack.spacing = 2;
+
+        _accessoryContainer = [UIView new];
+        _accessoryContainer.translatesAutoresizingMaskIntoConstraints = NO;
+        _accessoryContainer.backgroundColor = UIColor.clearColor;
+        _accessoryContainer.hidden = YES;
+        _accessoryWidthConstraint = [_accessoryContainer.widthAnchor constraintEqualToConstant:0];
+
+        [self.contentView addSubview:_leadingIconView];
+        [self.contentView addSubview:_textStack];
+        [self.contentView addSubview:_accessoryContainer];
+
+        _textTrailingToAccessory = [_textStack.trailingAnchor constraintEqualToAnchor:_accessoryContainer.leadingAnchor constant:-12];
+        _textTrailingToContent = [_textStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16];
+        _minimumHeightConstraint = [self.contentView.heightAnchor constraintGreaterThanOrEqualToConstant:56];
+
+        [NSLayoutConstraint activateConstraints:@[
+            [_leadingIconView.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
+            [_leadingIconView.widthAnchor constraintEqualToConstant:32],
+            [_leadingIconView.heightAnchor constraintEqualToConstant:32],
+            [_leadingIconView.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+            [_leadingIconView.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:12],
+            [_leadingIconView.bottomAnchor constraintLessThanOrEqualToAnchor:self.contentView.bottomAnchor constant:-12],
+            [_textStack.leadingAnchor constraintEqualToAnchor:_leadingIconView.trailingAnchor constant:14],
+            [_textStack.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+            [_textStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:12],
+            [_textStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.contentView.bottomAnchor constant:-12],
+            [_accessoryContainer.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
+            [_accessoryContainer.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+            [_accessoryContainer.heightAnchor constraintEqualToConstant:32],
+            _accessoryWidthConstraint,
+            _minimumHeightConstraint,
+            _textTrailingToContent
+        ]];
+        self.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
+        self.layoutMargins = UIEdgeInsetsMake(0, 16, 0, 16);
+    }
+    return self;
+}
+
+- (void)setTrailingAccessoryView:(UIView *)view width:(CGFloat)width {
+    for (UIView *oldView in self.accessoryContainer.subviews) [oldView removeFromSuperview];
+    self.accessoryWidthConstraint.constant = view ? MAX(width, 0) : 0;
+    self.accessoryContainer.hidden = view == nil;
+    self.textTrailingToAccessory.active = NO;
+    self.textTrailingToContent.active = NO;
+    self.textTrailingToAccessory.active = view != nil;
+    self.textTrailingToContent.active = view == nil;
+    if (!view) return;
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.accessoryContainer addSubview:view];
+    [NSLayoutConstraint activateConstraints:@[
+        [view.centerXAnchor constraintEqualToAnchor:self.accessoryContainer.centerXAnchor],
+        [view.centerYAnchor constraintEqualToAnchor:self.accessoryContainer.centerYAnchor],
+        [view.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.accessoryContainer.leadingAnchor],
+        [view.trailingAnchor constraintLessThanOrEqualToAnchor:self.accessoryContainer.trailingAnchor],
+        [view.topAnchor constraintGreaterThanOrEqualToAnchor:self.accessoryContainer.topAnchor],
+        [view.bottomAnchor constraintLessThanOrEqualToAnchor:self.accessoryContainer.bottomAnchor]
+    ]];
+}
+
+- (void)setMinimumContentHeight:(CGFloat)height {
+    self.minimumHeightConstraint.constant = MAX(height, 0);
+}
+
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    self.leadingIconView.image = nil;
+    self.primaryLabel.text = nil;
+    self.secondaryLabel.text = nil;
+    self.secondaryLabel.hidden = NO;
+    [self setTrailingAccessoryView:nil width:0];
+    [self setMinimumContentHeight:56];
+    self.primaryLabel.textColor = RHTheme.textColor;
+    self.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
+}
+
+@end
+
 @interface RHRingView ()
 @property (nonatomic, strong) CAGradientLayer *ringGradient;
 @property (nonatomic, strong) CAShapeLayer *ringMask;
@@ -182,16 +297,566 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 - (void)layoutSubviews { [super layoutSubviews]; self.ringGradient.frame = self.bounds; CGFloat radius = MAX(0, MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) / 2 - 3); self.ringMask.frame = self.bounds; self.ringMask.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) radius:radius startAngle:-M_PI_2 endAngle:(M_PI * 3) / 2 clockwise:YES].CGPath; }
 @end
 
-@interface RHFloatingTabBarController () <UITabBarControllerDelegate>
-@property (nonatomic, strong) UIView *floatingBarContainer;
-@property (nonatomic, strong) UIView *floatingBar;
-@property (nonatomic, strong) UIVisualEffectView *blurView;
-@property (nonatomic, strong) UIView *selectionPill;
-@property (nonatomic, strong) UIStackView *buttonStack;
-@property (nonatomic, strong) NSMapTable<UIViewController *, NSValue *> *originalInsets;
-@property (nonatomic, strong) NSLayoutConstraint *floatingBottomConstraint;
-@property (nonatomic, strong) NSLayoutConstraint *floatingWidthConstraint;
+typedef NS_ENUM(NSUInteger, RHLiquidGlassStyle) {
+    RHLiquidGlassStyleBar,
+    RHLiquidGlassStyleLens
+};
+
+static Class RHBackdropLayerClass(void) {
+    return NSClassFromString(@"CABackdropLayer");
+}
+
+static NSObject *RHMakeCAFilter(NSString *type) {
+    Class filterClass = NSClassFromString(@"CAFilter");
+    SEL selector = NSSelectorFromString(@"filterWithType:");
+    if (!filterClass || ![filterClass respondsToSelector:selector]) return nil;
+    id (*sendFilter)(id, SEL, id) = (id (*)(id, SEL, id))objc_msgSend;
+    return sendFilter(filterClass, selector, type);
+}
+
+static BOOL RHLiquidGlassAvailable(void) {
+    return RHBackdropLayerClass() != Nil && RHMakeCAFilter(@"colorSaturate") != nil && RHMakeCAFilter(@"gaussianBlur") != nil;
+}
+
+static BOOL RHLiquidGlassPrefersMaterial(void) {
+    return NSProcessInfo.processInfo.isLowPowerModeEnabled || UIAccessibilityIsReduceTransparencyEnabled();
+}
+
+@interface RHBackdropLayerView : UIView
+- (void)applyBlur:(CGFloat)blur saturation:(CGFloat)saturation brightness:(CGFloat)brightness;
+@end
+
+@implementation RHBackdropLayerView
+
++ (Class)layerClass {
+    return RHBackdropLayerClass() ?: CALayer.class;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.userInteractionEnabled = NO;
+        SEL scaleSelector = NSSelectorFromString(@"setScale:");
+        if ([self.layer respondsToSelector:scaleSelector]) [self.layer setValue:@0.5 forKey:@"scale"];
+        self.layer.rasterizationScale = 0.5;
+    }
+    return self;
+}
+
+- (void)applyBlur:(CGFloat)blur saturation:(CGFloat)saturation brightness:(CGFloat)brightness {
+    NSMutableArray<NSObject *> *filters = [NSMutableArray array];
+    NSObject *saturate = RHMakeCAFilter(@"colorSaturate");
+    if (saturate) {
+        [saturate setValue:@(saturation) forKey:@"inputAmount"];
+        [filters addObject:saturate];
+    }
+    if (brightness != 0) {
+        NSObject *brighten = RHMakeCAFilter(@"colorBrightness");
+        if (brighten) {
+            [brighten setValue:@(brightness) forKey:@"inputAmount"];
+            [filters addObject:brighten];
+        }
+    }
+    NSObject *gaussian = RHMakeCAFilter(@"gaussianBlur");
+    if (gaussian) {
+        [gaussian setValue:@(blur) forKey:@"inputRadius"];
+        [gaussian setValue:@YES forKey:@"inputNormalizeEdges"];
+        [filters addObject:gaussian];
+    }
+    [self.layer setValue:filters forKey:@"filters"];
+}
+
+@end
+
+@interface RHLiquidGlassView : UIView
+- (instancetype)initWithStyle:(RHLiquidGlassStyle)style;
+@end
+
+@interface RHLiquidGlassView ()
+@property (nonatomic) RHLiquidGlassStyle style;
+@property (nonatomic, strong) RHBackdropLayerView *backdropView;
+@property (nonatomic, strong) UIVisualEffectView *fallbackView;
+@property (nonatomic, strong) CALayer *fillLayer;
+@property (nonatomic, strong) CAGradientLayer *sheenLayer;
+@property (nonatomic, strong) CALayer *rimLayer;
+@end
+
+@implementation RHLiquidGlassView
+
+- (instancetype)initWithStyle:(RHLiquidGlassStyle)style {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        _style = style;
+        self.userInteractionEnabled = NO;
+        self.clipsToBounds = YES;
+        self.layer.cornerCurve = kCACornerCurveContinuous;
+
+        _fillLayer = [CALayer layer];
+        [self.layer addSublayer:_fillLayer];
+        _sheenLayer = [CAGradientLayer layer];
+        _sheenLayer.startPoint = CGPointMake(0.5, 0);
+        _sheenLayer.endPoint = CGPointMake(0.5, 1);
+        _sheenLayer.locations = @[@0, @0.55];
+        [self.layer addSublayer:_sheenLayer];
+        _rimLayer = [CALayer layer];
+        _rimLayer.borderWidth = 1;
+        [self.layer addSublayer:_rimLayer];
+
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(glassSettingsChanged) name:NSProcessInfoPowerStateDidChangeNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(glassSettingsChanged) name:UIAccessibilityReduceTransparencyStatusDidChangeNotification object:nil];
+        [self rebuildGlass];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)glassSettingsChanged {
+    dispatch_async(dispatch_get_main_queue(), ^{ [self rebuildGlass]; });
+}
+
+- (void)rebuildGlass {
+    [self.backdropView removeFromSuperview];
+    [self.fallbackView removeFromSuperview];
+    self.backdropView = nil;
+    self.fallbackView = nil;
+
+    if (RHLiquidGlassAvailable() && !RHLiquidGlassPrefersMaterial()) {
+        RHBackdropLayerView *backdrop = [[RHBackdropLayerView alloc] initWithFrame:self.bounds];
+        if (self.style == RHLiquidGlassStyleBar) {
+            [backdrop applyBlur:20 saturation:1.8 brightness:0];
+        } else {
+            [backdrop applyBlur:2 saturation:1.5 brightness:0.02];
+        }
+        backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.backdropView = backdrop;
+        [self insertSubview:backdrop atIndex:0];
+    } else {
+        UIBlurEffectStyle material = self.style == RHLiquidGlassStyleLens ? UIBlurEffectStyleSystemUltraThinMaterial : UIBlurEffectStyleSystemThinMaterial;
+        UIVisualEffectView *fallback = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:material]];
+        fallback.userInteractionEnabled = NO;
+        fallback.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.fallbackView = fallback;
+        [self insertSubview:fallback atIndex:0];
+    }
+    [self restyle];
+    [self setNeedsLayout];
+}
+
+- (void)restyle {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    BOOL solid = self.backdropView == nil;
+    CGFloat washAlpha, shine, rimAlpha;
+    if (self.style == RHLiquidGlassStyleBar) {
+        washAlpha = dark ? 0.06 : (solid ? 0.30 : 0.42);
+        shine = dark ? 0.08 : 0.30;
+        rimAlpha = dark ? 0.16 : 0.75;
+    } else {
+        washAlpha = dark ? 0.14 : 0.62;
+        shine = dark ? 0.16 : 0.45;
+        rimAlpha = dark ? 0.28 : 0.90;
+    }
+    self.fillLayer.backgroundColor = [UIColor colorWithWhite:1 alpha:washAlpha].CGColor;
+    self.sheenLayer.colors = @[(id)[UIColor colorWithWhite:1 alpha:shine].CGColor,
+                               (id)[UIColor colorWithWhite:1 alpha:0].CGColor];
+    UIColor *rim = dark ? [UIColor colorWithWhite:1 alpha:rimAlpha] : [RHHexColor(0xD5DCF2) colorWithAlphaComponent:rimAlpha];
+    self.rimLayer.borderColor = rim.CGColor;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat radius = CGRectGetHeight(self.bounds) / 2;
+    self.layer.cornerRadius = radius;
+    self.fillLayer.frame = self.bounds;
+    self.sheenLayer.frame = self.bounds;
+    self.rimLayer.frame = self.bounds;
+    self.rimLayer.cornerRadius = radius;
+    CGFloat scale = UIScreen.mainScreen.scale;
+    self.rimLayer.borderWidth = (1.0 / scale) * (scale > 2 ? 2 : 1.5);
+    self.fallbackView.layer.cornerRadius = radius;
+    self.fallbackView.clipsToBounds = YES;
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) [self restyle];
+}
+
+@end
+
+@interface RHLiquidDockItem : UIView
+@property (nonatomic, strong) UIImageView *iconView;
+@property (nonatomic, strong) UILabel *titleLabel;
+@property (nonatomic, copy) void (^activate)(void);
+- (instancetype)initWithTabBarItem:(UITabBarItem *)tabBarItem;
+- (void)markOn:(BOOL)on selected:(BOOL)selected;
+@end
+
+@implementation RHLiquidDockItem
+
+- (instancetype)initWithTabBarItem:(UITabBarItem *)tabBarItem {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        UIImage *symbol = [tabBarItem.image imageByApplyingSymbolConfiguration:configuration];
+        self.iconView = [[UIImageView alloc] initWithImage:[symbol imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]];
+        self.iconView.translatesAutoresizingMaskIntoConstraints = NO;
+        self.iconView.contentMode = UIViewContentModeCenter;
+
+        self.titleLabel = [UILabel new];
+        self.titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        self.titleLabel.text = tabBarItem.title ?: @"";
+        self.titleLabel.font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightSemibold];
+        self.titleLabel.textAlignment = NSTextAlignmentCenter;
+        self.titleLabel.adjustsFontForContentSizeCategory = NO;
+
+        UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[self.iconView, self.titleLabel]];
+        stack.translatesAutoresizingMaskIntoConstraints = NO;
+        stack.axis = UILayoutConstraintAxisVertical;
+        stack.spacing = 2;
+        stack.alignment = UIStackViewAlignmentCenter;
+        stack.userInteractionEnabled = NO;
+        [self addSubview:stack];
+        [NSLayoutConstraint activateConstraints:@[
+            [stack.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+            [stack.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+            [self.iconView.widthAnchor constraintEqualToConstant:24],
+            [self.iconView.heightAnchor constraintEqualToConstant:24]
+        ]];
+        self.isAccessibilityElement = YES;
+        self.accessibilityLabel = tabBarItem.title ?: @"";
+        self.accessibilityTraits = UIAccessibilityTraitButton;
+    }
+    return self;
+}
+
+- (void)markOn:(BOOL)on selected:(BOOL)selected {
+    self.iconView.tintColor = on ? RHTheme.accentColor : RHTheme.secondaryTextColor;
+    self.titleLabel.textColor = on ? RHTheme.textColor : RHTheme.secondaryTextColor;
+    self.accessibilityTraits = UIAccessibilityTraitButton | (selected ? UIAccessibilityTraitSelected : 0);
+}
+
+- (BOOL)accessibilityActivate {
+    if (self.activate) self.activate();
+    return YES;
+}
+
+@end
+
+static const CGFloat RHLiquidDockHeight = 64;
+static const CGFloat RHLiquidDockBottomGap = 6;
+static const CGFloat RHLiquidDockInset = 4;
+static const CGFloat RHLiquidDockOverlap = 8;
+
+@interface RHLiquidDock : UIView
+@property (nonatomic, copy) void (^onSelect)(NSUInteger index);
+@property (nonatomic, readonly) NSUInteger selectedIndex;
+- (instancetype)initWithTabBarItems:(NSArray<UITabBarItem *> *)tabBarItems selectedIndex:(NSUInteger)selectedIndex;
+- (void)selectIndex:(NSUInteger)index animated:(BOOL)animated;
+@end
+
+@interface RHLiquidDock ()
+@property (nonatomic) NSUInteger selectedIndex;
+@property (nonatomic, strong) RHLiquidGlassView *glassView;
+@property (nonatomic, strong) RHLiquidGlassView *lensView;
+@property (nonatomic, strong) NSMutableArray<RHLiquidDockItem *> *items;
 @property (nonatomic, strong) UISelectionFeedbackGenerator *selectionFeedback;
+@property (nonatomic, strong) UITouch *trackingTouch;
+@property (nonatomic) CGFloat touchStartX;
+@property (nonatomic) CGFloat slotStartX;
+@property (nonatomic) BOOL tracking;
+@property (nonatomic) BOOL lifted;
+@property (nonatomic) BOOL moved;
+@property (nonatomic) NSUInteger highlightedIndex;
+@property (nonatomic) BOOL hasHighlightedIndex;
+@property (nonatomic) NSUInteger pendingSelection;
+@property (nonatomic) BOOL hasPendingSelection;
+@property (nonatomic) CGSize lastLensSize;
+@end
+
+@implementation RHLiquidDock
+
+- (instancetype)initWithTabBarItems:(NSArray<UITabBarItem *> *)tabBarItems selectedIndex:(NSUInteger)selectedIndex {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        self.translatesAutoresizingMaskIntoConstraints = NO;
+        self.multipleTouchEnabled = NO;
+        self.backgroundColor = UIColor.clearColor;
+        self.layer.cornerCurve = kCACornerCurveContinuous;
+        self.layer.shadowColor = UIColor.blackColor.CGColor;
+        self.layer.shadowRadius = 16;
+        self.layer.shadowOffset = CGSizeMake(0, 6);
+        self.items = [NSMutableArray array];
+        self.selectionFeedback = [UISelectionFeedbackGenerator new];
+        self.selectedIndex = selectedIndex;
+
+        self.glassView = [[RHLiquidGlassView alloc] initWithStyle:RHLiquidGlassStyleBar];
+        self.glassView.frame = self.bounds;
+        self.glassView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [self addSubview:self.glassView];
+        self.lensView = [[RHLiquidGlassView alloc] initWithStyle:RHLiquidGlassStyleLens];
+        [self addSubview:self.lensView];
+        for (NSUInteger index = 0; index < tabBarItems.count; index++) {
+            RHLiquidDockItem *item = [[RHLiquidDockItem alloc] initWithTabBarItem:tabBarItems[index]];
+            __weak typeof(self) weakSelf = self;
+            item.activate = ^{ [weakSelf commitIndex:index stretch:YES haptic:YES]; };
+            [self.items addObject:item];
+            [self addSubview:item];
+        }
+        [self remark];
+    }
+    return self;
+}
+
+- (BOOL)reduceMotion {
+    return UIAccessibilityIsReduceMotionEnabled();
+}
+
+- (CGFloat)step {
+    return MAX(0, (CGRectGetWidth(self.bounds) - RHLiquidDockInset * 2 - RHLiquidDockOverlap) / MAX((CGFloat)self.items.count, 1));
+}
+
+- (CGSize)lensSize {
+    return CGSizeMake(self.step + RHLiquidDockOverlap, MAX(0, CGRectGetHeight(self.bounds) - RHLiquidDockInset * 2));
+}
+
+- (CGFloat)firstX {
+    return RHLiquidDockInset + self.lensSize.width / 2;
+}
+
+- (CGFloat)lastX {
+    return CGRectGetWidth(self.bounds) - self.firstX;
+}
+
+- (CGFloat)centerXForIndex:(NSUInteger)index {
+    return self.firstX + (CGFloat)index * self.step;
+}
+
+- (NSUInteger)nearestIndexForX:(CGFloat)x {
+    if (self.items.count == 0 || self.step <= 0 || !isfinite(x)) return self.selectedIndex;
+    CGFloat raw = round((x - self.firstX) / self.step);
+    return (NSUInteger)MIN(MAX(0, raw), (CGFloat)(self.items.count - 1));
+}
+
+- (CGFloat)trackingCenterForFingerX:(CGFloat)fingerX {
+    CGFloat travel = MIN(1, fabs(fingerX - self.touchStartX) / 204);
+    CGFloat grab = (self.slotStartX - self.touchStartX) * (0.525 + 1.104 * travel);
+    CGFloat outset = 4;
+    return MIN(self.lastX + outset, MAX(self.firstX - outset, fingerX + grab));
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    self.layer.cornerRadius = CGRectGetHeight(self.bounds) / 2;
+    self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:CGRectGetHeight(self.bounds) / 2].CGPath;
+    self.layer.shadowOpacity = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.30 : 0.12;
+    self.glassView.frame = self.bounds;
+
+    CGSize size = self.lensSize;
+    for (NSUInteger index = 0; index < self.items.count; index++) {
+        RHLiquidDockItem *item = self.items[index];
+        item.bounds = CGRectMake(0, 0, self.step, size.height);
+        item.center = CGPointMake([self centerXForIndex:index], CGRectGetMidY(self.bounds));
+    }
+    if (self.items.count == 0 || self.trackingTouch || CGSizeEqualToSize(size, self.lastLensSize)) return;
+    self.lastLensSize = size;
+    [self.lensView.layer removeAllAnimations];
+    self.lensView.bounds = (CGRect){CGPointZero, size};
+    self.lensView.center = CGPointMake([self centerXForIndex:self.selectedIndex], CGRectGetMidY(self.bounds));
+}
+
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    if (!self.userInteractionEnabled || self.hidden || self.alpha <= 0.01 || ![self pointInside:point withEvent:event]) return nil;
+    return self;
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (self.trackingTouch || self.items.count == 0) return;
+    UITouch *touch = touches.anyObject;
+    if (!touch) return;
+    self.trackingTouch = touch;
+    CGFloat x = [touch locationInView:self].x;
+    NSUInteger index = [self nearestIndexForX:x];
+    self.touchStartX = x;
+    self.slotStartX = [self centerXForIndex:index];
+    self.tracking = NO;
+    self.moved = NO;
+    [self setHighlightedIndex:index haptic:NO];
+    if (index == self.selectedIndex) [self beginTracking];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(holdFired) object:nil];
+    [self performSelector:@selector(holdFired) withObject:nil afterDelay:0.12];
+}
+
+- (void)holdFired {
+    if (!self.trackingTouch || self.tracking) return;
+    [self beginTracking];
+    CGFloat target = self.slotStartX;
+    if (self.reduceMotion) {
+        self.lensView.center = CGPointMake(target, CGRectGetMidY(self.bounds));
+    } else {
+        [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.76 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{
+            self.lensView.center = CGPointMake(target, CGRectGetMidY(self.bounds));
+        } completion:nil];
+    }
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = self.trackingTouch;
+    if (!touch || ![touches containsObject:touch]) return;
+    CGFloat x = [touch locationInView:self].x;
+    if (fabs(x - self.touchStartX) >= 4) self.moved = YES;
+    if (!self.tracking && self.moved) [self beginTracking];
+    if (!self.tracking) return;
+    [self setHighlightedIndex:[self nearestIndexForX:x] haptic:YES];
+    [self.lensView.layer removeAllAnimations];
+    CGFloat center = self.reduceMotion ? [self centerXForIndex:[self nearestIndexForX:x]] : [self trackingCenterForFingerX:x];
+    self.lensView.center = CGPointMake(center, CGRectGetMidY(self.bounds));
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = self.trackingTouch;
+    if (!touch || ![touches containsObject:touch]) return;
+    NSUInteger index = [self nearestIndexForX:[touch locationInView:self].x];
+    BOOL dragged = self.moved;
+    [self endTouch];
+    [self commitIndex:index stretch:!dragged haptic:!dragged];
+    [self applyPendingSelection];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = self.trackingTouch;
+    if (!touch || ![touches containsObject:touch]) return;
+    [self endTouch];
+    [self settleToIndex:self.selectedIndex stretch:NO];
+    [self applyPendingSelection];
+}
+
+- (void)beginTracking {
+    if (self.tracking) return;
+    self.tracking = YES;
+    [self setLifted:YES];
+}
+
+- (void)endTouch {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(holdFired) object:nil];
+    self.trackingTouch = nil;
+    self.tracking = NO;
+    self.hasHighlightedIndex = NO;
+    [self setLifted:NO];
+    [self remark];
+}
+
+- (void)applyPendingSelection {
+    if (!self.hasPendingSelection) return;
+    NSUInteger index = self.pendingSelection;
+    self.hasPendingSelection = NO;
+    [self selectIndex:index animated:YES];
+}
+
+- (void)setHighlightedIndex:(NSUInteger)index haptic:(BOOL)haptic {
+    if (self.hasHighlightedIndex && self.highlightedIndex == index) return;
+    BOOL hadHighlight = self.hasHighlightedIndex;
+    self.highlightedIndex = index;
+    self.hasHighlightedIndex = YES;
+    if (haptic && hadHighlight) {
+        [self.selectionFeedback prepare];
+        [self.selectionFeedback selectionChanged];
+    }
+    [self remark];
+}
+
+- (void)setLifted:(BOOL)lifted {
+    if (self.lifted == lifted) return;
+    _lifted = lifted;
+    void (^changes)(void) = ^{
+        CGFloat scale = lifted && !self.reduceMotion ? 1.08 : 1;
+        self.lensView.transform = CGAffineTransformMakeScale(scale, scale);
+        self.lensView.alpha = lifted ? 0.82 : 1;
+        for (NSUInteger index = 0; index < self.items.count; index++) {
+            BOOL grow = lifted && !self.reduceMotion && self.hasHighlightedIndex && index == self.highlightedIndex;
+            self.items[index].iconView.transform = grow ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity;
+        }
+    };
+    if (self.reduceMotion) {
+        changes();
+    } else {
+        [UIView animateWithDuration:0.28 delay:0 usingSpringWithDamping:0.8 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:changes completion:nil];
+    }
+}
+
+- (void)remark {
+    NSUInteger on = self.hasHighlightedIndex ? self.highlightedIndex : self.selectedIndex;
+    for (NSUInteger index = 0; index < self.items.count; index++) {
+        RHLiquidDockItem *item = self.items[index];
+        [item markOn:index == on selected:index == self.selectedIndex];
+        if (self.lifted) {
+            BOOL grow = !self.reduceMotion && index == on;
+            void (^change)(void) = ^{ item.iconView.transform = grow ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity; };
+            if (self.reduceMotion) change();
+            else [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:change completion:nil];
+        }
+    }
+}
+
+- (void)commitIndex:(NSUInteger)index stretch:(BOOL)stretch haptic:(BOOL)haptic {
+    if (index >= self.items.count) return;
+    BOOL changed = index != self.selectedIndex;
+    self.selectedIndex = index;
+    [self remark];
+    [self settleToIndex:index stretch:stretch && changed];
+    if (changed) {
+        if (haptic) {
+            [self.selectionFeedback prepare];
+            [self.selectionFeedback selectionChanged];
+        }
+        if (self.onSelect) self.onSelect(index);
+    }
+}
+
+- (void)selectIndex:(NSUInteger)index animated:(BOOL)animated {
+    if (index >= self.items.count || index == self.selectedIndex) return;
+    if (self.trackingTouch) {
+        self.pendingSelection = index;
+        self.hasPendingSelection = YES;
+        return;
+    }
+    self.selectedIndex = index;
+    [self remark];
+    if (animated && self.window && !self.reduceMotion) [self settleToIndex:index stretch:YES];
+    else [self setNeedsLayout];
+}
+
+- (void)settleToIndex:(NSUInteger)index stretch:(BOOL)stretch {
+    CGFloat target = [self centerXForIndex:index];
+    if (!self.window || self.reduceMotion) {
+        self.lensView.center = CGPointMake(target, CGRectGetMidY(self.bounds));
+        return;
+    }
+    [UIView animateWithDuration:0.52 delay:0 usingSpringWithDamping:0.74 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{
+        self.lensView.center = CGPointMake(target, CGRectGetMidY(self.bounds));
+    } completion:nil];
+    if (!stretch) return;
+    CGSize rest = self.lensSize;
+    [UIView animateKeyframesWithDuration:0.42 delay:0 options:UIViewKeyframeAnimationOptionBeginFromCurrentState | UIViewKeyframeAnimationOptionAllowUserInteraction animations:^{
+        [UIView addKeyframeWithRelativeStartTime:0 relativeDuration:0.45 animations:^{
+            self.lensView.bounds = CGRectMake(0, 0, rest.width + 18, rest.height - 2);
+            [self.lensView setNeedsLayout];
+            [self.lensView layoutIfNeeded];
+        }];
+        [UIView addKeyframeWithRelativeStartTime:0.45 relativeDuration:0.55 animations:^{
+            self.lensView.bounds = CGRectMake(0, 0, rest.width, rest.height);
+            [self.lensView setNeedsLayout];
+            [self.lensView layoutIfNeeded];
+        }];
+    } completion:nil];
+}
+
+@end
+
+@interface RHFloatingTabBarController () <UITabBarControllerDelegate>
+@property (nonatomic, strong) RHLiquidDock *liquidDock;
+@property (nonatomic, strong) NSMapTable<UIViewController *, NSValue *> *originalInsets;
+@property (nonatomic, strong) NSLayoutConstraint *dockWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *dockPreferredWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *dockBottomConstraint;
 @end
 
 @implementation RHFloatingTabBarController
@@ -199,7 +864,6 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 - (instancetype)init {
     if ((self = [super init])) {
         _originalInsets = [NSMapTable strongToStrongObjectsMapTable];
-        _selectionFeedback = [UISelectionFeedbackGenerator new];
         self.delegate = self;
     }
     return self;
@@ -209,155 +873,49 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     [super viewDidLoad];
     self.tabBar.hidden = YES;
     self.tabBar.backgroundColor = UIColor.clearColor;
-    [self buildFloatingBar];
-    [self refreshTabButtons];
+    [self buildLiquidDock];
 }
 
-- (void)buildFloatingBar {
-    if (self.floatingBar) return;
-    self.floatingBarContainer = [UIView new];
-    self.floatingBarContainer.translatesAutoresizingMaskIntoConstraints = NO;
-    self.floatingBarContainer.backgroundColor = UIColor.clearColor;
-    self.floatingBarContainer.layer.masksToBounds = NO;
-    self.floatingBarContainer.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.floatingBarContainer.layer.shadowOpacity = 0.24;
-    self.floatingBarContainer.layer.shadowRadius = 18.0;
-    self.floatingBarContainer.layer.shadowOffset = CGSizeMake(0, 8);
-    [self.view addSubview:self.floatingBarContainer];
-
-    self.floatingBar = [UIView new];
-    self.floatingBar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.floatingBar.backgroundColor = UIColor.clearColor;
-    self.floatingBar.layer.cornerRadius = RHFloatingBarHeight / 2.0;
-    self.floatingBar.layer.cornerCurve = kCACornerCurveContinuous;
-    self.floatingBar.layer.borderWidth = 1.0 / UIScreen.mainScreen.scale;
-    self.floatingBar.layer.borderColor = [[UIColor whiteColor] colorWithAlphaComponent:0.12].CGColor;
-    self.floatingBar.layer.masksToBounds = YES;
-    [self.floatingBarContainer addSubview:self.floatingBar];
-
-    self.blurView = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial]];
-    self.blurView.translatesAutoresizingMaskIntoConstraints = NO;
-    self.blurView.userInteractionEnabled = NO;
-    self.blurView.layer.cornerRadius = RHFloatingBarHeight / 2.0;
-    self.blurView.layer.cornerCurve = kCACornerCurveContinuous;
-    self.blurView.clipsToBounds = YES;
-    [self.floatingBar addSubview:self.blurView];
-
-    self.selectionPill = [UIView new];
-    self.selectionPill.translatesAutoresizingMaskIntoConstraints = YES;
-    self.selectionPill.userInteractionEnabled = NO;
-    self.selectionPill.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.14];
-    self.selectionPill.layer.cornerCurve = kCACornerCurveContinuous;
-    [self.floatingBar addSubview:self.selectionPill];
-
-    self.buttonStack = [UIStackView new];
-    self.buttonStack.translatesAutoresizingMaskIntoConstraints = NO;
-    self.buttonStack.axis = UILayoutConstraintAxisHorizontal;
-    self.buttonStack.alignment = UIStackViewAlignmentFill;
-    self.buttonStack.distribution = UIStackViewDistributionFillEqually;
-    [self.floatingBar addSubview:self.buttonStack];
+- (void)buildLiquidDock {
+    [self.liquidDock removeFromSuperview];
+    self.liquidDock = [[RHLiquidDock alloc] initWithTabBarItems:[self tabBarItems] selectedIndex:self.selectedIndex];
+    __weak typeof(self) weakSelf = self;
+    self.liquidDock.onSelect = ^(NSUInteger index) { weakSelf.selectedIndex = index; };
+    [self.view addSubview:self.liquidDock];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    self.floatingWidthConstraint = [self.floatingBarContainer.widthAnchor constraintEqualToConstant:2.0 * RHFloatingBarHorizontalPadding + RHFloatingBarItemWidth];
-    self.floatingBottomConstraint = [self.floatingBarContainer.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8];
+    self.dockWidthConstraint = [self.liquidDock.widthAnchor constraintLessThanOrEqualToAnchor:safe.widthAnchor constant:-48];
+    self.dockPreferredWidthConstraint = [self.liquidDock.widthAnchor constraintEqualToAnchor:safe.widthAnchor constant:-48];
+    self.dockPreferredWidthConstraint.priority = UILayoutPriorityDefaultHigh;
+    self.dockBottomConstraint = [self.liquidDock.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-RHLiquidDockBottomGap];
     [NSLayoutConstraint activateConstraints:@[
-        [self.floatingBarContainer.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        self.floatingWidthConstraint,
-        [self.floatingBarContainer.heightAnchor constraintEqualToConstant:RHFloatingBarHeight],
-        self.floatingBottomConstraint,
-        [self.floatingBar.leadingAnchor constraintEqualToAnchor:self.floatingBarContainer.leadingAnchor],
-        [self.floatingBar.trailingAnchor constraintEqualToAnchor:self.floatingBarContainer.trailingAnchor],
-        [self.floatingBar.topAnchor constraintEqualToAnchor:self.floatingBarContainer.topAnchor],
-        [self.floatingBar.bottomAnchor constraintEqualToAnchor:self.floatingBarContainer.bottomAnchor],
-        [self.blurView.leadingAnchor constraintEqualToAnchor:self.floatingBar.leadingAnchor],
-        [self.blurView.trailingAnchor constraintEqualToAnchor:self.floatingBar.trailingAnchor],
-        [self.blurView.topAnchor constraintEqualToAnchor:self.floatingBar.topAnchor],
-        [self.blurView.bottomAnchor constraintEqualToAnchor:self.floatingBar.bottomAnchor],
-        [self.buttonStack.leadingAnchor constraintEqualToAnchor:self.floatingBar.leadingAnchor constant:RHFloatingBarHorizontalPadding],
-        [self.buttonStack.trailingAnchor constraintEqualToAnchor:self.floatingBar.trailingAnchor constant:-RHFloatingBarHorizontalPadding],
-        [self.buttonStack.topAnchor constraintEqualToAnchor:self.floatingBar.topAnchor],
-        [self.buttonStack.bottomAnchor constraintEqualToAnchor:self.floatingBar.bottomAnchor]
+        [self.liquidDock.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        self.dockWidthConstraint,
+        [self.liquidDock.widthAnchor constraintLessThanOrEqualToConstant:420],
+        self.dockPreferredWidthConstraint,
+        [self.liquidDock.heightAnchor constraintEqualToConstant:RHLiquidDockHeight],
+        self.dockBottomConstraint
     ]];
-    [self updateFloatingColors];
-}
-
-- (void)refreshTabButtons {
-    if (!self.isViewLoaded || !self.buttonStack) return;
-    for (UIView *view in self.buttonStack.arrangedSubviews) {
-        [self.buttonStack removeArrangedSubview:view];
-        [view removeFromSuperview];
-    }
-    NSArray<UIViewController *> *controllers = self.viewControllers ?: @[];
-    self.floatingWidthConstraint.constant = 2.0 * RHFloatingBarHorizontalPadding + MAX(controllers.count, 1) * RHFloatingBarItemWidth;
-    for (NSUInteger index = 0; index < controllers.count; index++) {
-        UIViewController *controller = controllers[index];
-        if (![self.originalInsets objectForKey:controller]) [self.originalInsets setObject:[NSValue valueWithUIEdgeInsets:controller.additionalSafeAreaInsets] forKey:controller];
-        UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-        button.translatesAutoresizingMaskIntoConstraints = NO;
-        button.tag = index;
-        [button addTarget:self action:@selector(tabButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
-        NSString *title = controller.tabBarItem.title ?: @"";
-        button.accessibilityLabel = title;
-        button.accessibilityTraits = UIAccessibilityTraitButton;
-
-        UIImageSymbolConfiguration *symbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:25.0 weight:UIImageSymbolWeightSemibold scale:UIImageSymbolScaleMedium];
-        UIImage *tabImage = [controller.tabBarItem.image imageByApplyingSymbolConfiguration:symbolConfiguration];
-        UIImageView *icon = [[UIImageView alloc] initWithImage:tabImage];
-        icon.translatesAutoresizingMaskIntoConstraints = NO;
-        icon.contentMode = UIViewContentModeCenter;
-        icon.tintColor = UIColor.clearColor;
-        icon.tag = RHFloatingTabIconViewTag;
-        icon.image = [tabImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-        [button addSubview:icon];
-        [self.buttonStack addArrangedSubview:button];
-        [NSLayoutConstraint activateConstraints:@[
-            [icon.centerXAnchor constraintEqualToAnchor:button.centerXAnchor],
-            [icon.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
-            [icon.widthAnchor constraintEqualToConstant:26.0],
-            [icon.heightAnchor constraintEqualToConstant:26.0]
-        ]];
-    }
-    [self updateSelectedAppearanceAnimated:NO];
     [self updateContentInsets];
 }
 
-- (void)updateSelectedAppearanceAnimated:(BOOL)animated {
-    NSUInteger selected = MIN(self.selectedIndex, self.viewControllers.count ? self.viewControllers.count - 1 : 0);
-    for (UIButton *button in self.buttonStack.arrangedSubviews) {
-        BOOL isSelected = button.tag == selected;
-        UIColor *color = isSelected ? RHTheme.accentColor : UIColor.secondaryLabelColor;
-        UIImageView *icon = (UIImageView *)[button viewWithTag:RHFloatingTabIconViewTag];
-        icon.tintColor = color;
-        button.accessibilityTraits = UIAccessibilityTraitButton | (isSelected ? UIAccessibilityTraitSelected : 0);
-    }
-
-    if (!self.selectionPill || self.buttonStack.arrangedSubviews.count == 0) {
-        self.selectionPill.hidden = YES;
-        return;
-    }
-    UIButton *selectedButton = (UIButton *)self.buttonStack.arrangedSubviews[selected];
-    CGRect targetFrame = [selectedButton convertRect:selectedButton.bounds toView:self.floatingBar];
-    targetFrame = CGRectInset(targetFrame, RHFloatingBarSelectionInset, RHFloatingBarSelectionInset);
-    if (CGRectGetWidth(targetFrame) <= 0 || CGRectGetHeight(targetFrame) <= 0) return;
-    self.selectionPill.hidden = NO;
-    self.selectionPill.layer.cornerRadius = CGRectGetHeight(targetFrame) / 2.0;
-    if (!animated || CGRectEqualToRect(self.selectionPill.frame, CGRectZero)) {
-        self.selectionPill.frame = targetFrame;
-        return;
-    }
-    if (CGRectEqualToRect(self.selectionPill.frame, targetFrame)) return;
-    [UIView animateWithDuration:0.45 delay:0.0 usingSpringWithDamping:0.8 initialSpringVelocity:0.0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{
-        self.selectionPill.frame = targetFrame;
-    } completion:nil];
+- (NSArray<UITabBarItem *> *)tabBarItems {
+    NSMutableArray<UITabBarItem *> *items = [NSMutableArray array];
+    for (UIViewController *controller in self.viewControllers ?: @[]) [items addObject:controller.tabBarItem ?: [UITabBarItem new]];
+    return items;
 }
 
 - (void)updateContentInsets {
-    CGFloat spacing = [self floatingBottomSpacing];
-    CGFloat bottom = RHFloatingBarHeight + spacing;
-    for (UIViewController *controller in self.viewControllers) {
-        UIEdgeInsets original = [[self.originalInsets objectForKey:controller] UIEdgeInsetsValue];
+    CGFloat reservation = RHLiquidDockHeight + RHLiquidDockBottomGap + 8;
+    for (UIViewController *controller in self.viewControllers ?: @[]) {
+        NSValue *originalValue = [self.originalInsets objectForKey:controller];
+        if (!originalValue) {
+            originalValue = [NSValue valueWithUIEdgeInsets:controller.additionalSafeAreaInsets];
+            [self.originalInsets setObject:originalValue forKey:controller];
+        }
+        UIEdgeInsets original = originalValue.UIEdgeInsetsValue;
         UIEdgeInsets updated = original;
-        updated.bottom = original.bottom + bottom;
+        updated.bottom = original.bottom + reservation;
         UIEdgeInsets current = controller.additionalSafeAreaInsets;
         if (fabs(current.top - updated.top) > 0.01 || fabs(current.left - updated.left) > 0.01 ||
             fabs(current.bottom - updated.bottom) > 0.01 || fabs(current.right - updated.right) > 0.01) {
@@ -366,65 +924,48 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     }
 }
 
-- (void)updateFloatingColors {
-    self.floatingBar.layer.borderColor = [[UIColor whiteColor] colorWithAlphaComponent:0.12].CGColor;
-    self.floatingBarContainer.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.selectionPill.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.14];
-}
-
-- (CGFloat)floatingBottomSpacing {
-    return self.view.safeAreaInsets.bottom > 0.0 ? 8.0 : 20.0;
-}
-
-- (void)tabButtonTapped:(UIButton *)sender {
-    NSUInteger index = (NSUInteger)sender.tag;
-    if (index == self.selectedIndex && index < self.viewControllers.count) {
-        UIViewController *controller = self.viewControllers[index];
-        if ([controller isKindOfClass:UINavigationController.class]) [(UINavigationController *)controller popToRootViewControllerAnimated:YES];
-        return;
-    }
-    self.selectedIndex = index;
-}
-
 - (void)setSelectedIndex:(NSUInteger)selectedIndex {
-    NSUInteger previousIndex = self.selectedIndex;
     [super setSelectedIndex:selectedIndex];
-    BOOL changed = previousIndex != self.selectedIndex;
-    [self updateSelectedAppearanceAnimated:changed];
-    if (changed && self.selectionFeedback) {
-        [self.selectionFeedback prepare];
-        [self.selectionFeedback selectionChanged];
-    }
+    [self.liquidDock selectIndex:self.selectedIndex animated:YES];
 }
 
 - (void)setViewControllers:(NSArray<__kindof UIViewController *> *)viewControllers {
     [super setViewControllers:viewControllers];
-    [self refreshTabButtons];
+    for (UIViewController *controller in viewControllers ?: @[]) {
+        if (![self.originalInsets objectForKey:controller]) {
+            [self.originalInsets setObject:[NSValue valueWithUIEdgeInsets:controller.additionalSafeAreaInsets] forKey:controller];
+        }
+    }
+    if (self.isViewLoaded) {
+        [self buildLiquidDock];
+        [self updateContentInsets];
+    }
 }
 
 - (void)setViewControllers:(NSArray<__kindof UIViewController *> *)viewControllers animated:(BOOL)animated {
     [super setViewControllers:viewControllers animated:animated];
-    [self refreshTabButtons];
+    for (UIViewController *controller in viewControllers ?: @[]) {
+        if (![self.originalInsets objectForKey:controller]) {
+            [self.originalInsets setObject:[NSValue valueWithUIEdgeInsets:controller.additionalSafeAreaInsets] forKey:controller];
+        }
+    }
+    if (self.isViewLoaded) {
+        [self buildLiquidDock];
+        [self updateContentInsets];
+    }
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     self.tabBar.hidden = YES;
-    [self.view bringSubviewToFront:self.floatingBarContainer];
-    CGFloat spacing = [self floatingBottomSpacing];
-    self.floatingBottomConstraint.constant = -spacing;
-    self.floatingBar.layer.borderWidth = 1.0 / MAX(self.view.window.screen.scale, UIScreen.mainScreen.scale);
+    if (self.liquidDock) [self.view bringSubviewToFront:self.liquidDock];
+    self.dockBottomConstraint.constant = -RHLiquidDockBottomGap;
     [self updateContentInsets];
-    self.floatingBarContainer.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.floatingBarContainer.bounds cornerRadius:RHFloatingBarHeight / 2.0].CGPath;
-    [self updateSelectedAppearanceAnimated:NO];
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
     [super traitCollectionDidChange:previousTraitCollection];
-    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) {
-        [self updateFloatingColors];
-        [self updateSelectedAppearanceAnimated:NO];
-    }
+    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) [self.liquidDock setNeedsLayout];
 }
 
 - (BOOL)tabBarController:(UITabBarController *)tabBarController shouldSelectViewController:(UIViewController *)viewController {
@@ -432,7 +973,8 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 }
 
 - (void)tabBarController:(UITabBarController *)tabBarController didSelectViewController:(UIViewController *)viewController {
-    [self updateSelectedAppearanceAnimated:YES];
+    NSUInteger index = [self.viewControllers indexOfObjectIdenticalTo:viewController];
+    if (index != NSNotFound) [self.liquidDock selectIndex:index animated:YES];
 }
 
 @end

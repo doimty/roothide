@@ -11,6 +11,7 @@
 @property (nonatomic, strong) UIView *heroHeaderView;
 @property (nonatomic, strong) RHCardView *heroCard;
 @property (nonatomic, strong) UIImageView *heroIconView;
+@property (nonatomic, strong) UIView *heroRainbowView;
 @property (nonatomic, strong) CAGradientLayer *heroRainbowLayer;
 @property (nonatomic) CGFloat heroHeaderWidth;
 
@@ -87,7 +88,9 @@
     self.tableView.sectionHeaderTopPadding = 16;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 64;
-    self.tableView.separatorInset = UIEdgeInsetsMake(0, 58, 0, 0);
+    [self.tableView registerClass:RHListCell.class forCellReuseIdentifier:@"Cell"];
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
+    self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
     
     [self setTitle:Localized(@"Settings")];
     
@@ -107,6 +110,7 @@
 }
 
 - (void)buildHeroHeader {
+    CGFloat contentInset = RHTheme.cardContentInset;
     UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
     self.heroHeaderView = container;
     self.heroCard = [[RHCardView alloc] initWithFrame:CGRectZero];
@@ -114,16 +118,14 @@
     self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:self.heroCard];
 
-    UIImage *icon = [self applicationIcon];
-    if (icon) {
-        self.heroIconView = [[UIImageView alloc] initWithImage:icon];
-        self.heroIconView.translatesAutoresizingMaskIntoConstraints = NO;
-        self.heroIconView.contentMode = UIViewContentModeScaleAspectFill;
-        self.heroIconView.clipsToBounds = YES;
-        self.heroIconView.layer.cornerRadius = 15;
-        self.heroIconView.layer.cornerCurve = kCACornerCurveContinuous;
-        [self.heroCard addSubview:self.heroIconView];
-    }
+    UIImage *icon = [self applicationIcon] ?: [RHTheme tileImageWithSymbol:@"app.fill" color:RHTheme.accentColor size:64];
+    self.heroIconView = [[UIImageView alloc] initWithImage:icon];
+    self.heroIconView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.heroIconView.contentMode = UIViewContentModeScaleAspectFill;
+    self.heroIconView.clipsToBounds = YES;
+    self.heroIconView.layer.cornerRadius = 15;
+    self.heroIconView.layer.cornerCurve = kCACornerCurveContinuous;
+    [self.heroCard addSubview:self.heroIconView];
 
     UILabel *title = [UILabel new];
     title.translatesAutoresizingMaskIntoConstraints = NO;
@@ -140,9 +142,18 @@
     subtitle.textColor = RHTheme.secondaryTextColor;
     subtitle.numberOfLines = 0;
     subtitle.adjustsFontForContentSizeCategory = YES;
-    [self.heroCard addSubview:title];
-    [self.heroCard addSubview:subtitle];
+    UIStackView *heroTextStack = [[UIStackView alloc] initWithArrangedSubviews:@[title, subtitle]];
+    heroTextStack.translatesAutoresizingMaskIntoConstraints = NO;
+    heroTextStack.axis = UILayoutConstraintAxisVertical;
+    heroTextStack.alignment = UIStackViewAlignmentFill;
+    heroTextStack.spacing = 4;
+    [self.heroCard addSubview:heroTextStack];
 
+    self.heroRainbowView = [UIView new];
+    self.heroRainbowView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.heroRainbowView.clipsToBounds = YES;
+    self.heroRainbowView.layer.cornerRadius = 1.5;
+    [self.heroCard addSubview:self.heroRainbowView];
     self.heroRainbowLayer = [CAGradientLayer layer];
     self.heroRainbowLayer.startPoint = CGPointMake(0, 0.5);
     self.heroRainbowLayer.endPoint = CGPointMake(1, 0.5);
@@ -150,35 +161,28 @@
     NSMutableArray *rainbowCGColors = [NSMutableArray array];
     for (UIColor *color in RHTheme.rainbowColors) [rainbowCGColors addObject:(id)color.CGColor];
     self.heroRainbowLayer.colors = rainbowCGColors;
-    [self.heroCard.layer addSublayer:self.heroRainbowLayer];
+    [self.heroRainbowView.layer addSublayer:self.heroRainbowLayer];
 
-    NSMutableArray *constraints = [NSMutableArray array];
-    [constraints addObjectsFromArray:@[
+    [NSLayoutConstraint activateConstraints:@[
         [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:16],
-        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-16],
-        [title.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:16],
-        [title.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-16],
-        [subtitle.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
-        [subtitle.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
-        [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:4],
-        [subtitle.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-16]
+        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
+        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8],
+        [self.heroIconView.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:contentInset],
+        [self.heroIconView.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:contentInset],
+        [self.heroIconView.widthAnchor constraintEqualToConstant:64],
+        [self.heroIconView.heightAnchor constraintEqualToConstant:64],
+        [heroTextStack.leadingAnchor constraintEqualToAnchor:self.heroIconView.trailingAnchor constant:14],
+        [heroTextStack.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-contentInset],
+        [heroTextStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroCard.topAnchor constant:contentInset],
+        [heroTextStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-contentInset],
+        [heroTextStack.centerYAnchor constraintEqualToAnchor:self.heroIconView.centerYAnchor],
+        [self.heroRainbowView.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:contentInset],
+        [self.heroRainbowView.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-contentInset],
+        [self.heroRainbowView.topAnchor constraintEqualToAnchor:self.heroIconView.bottomAnchor constant:16],
+        [self.heroRainbowView.heightAnchor constraintEqualToConstant:3],
+        [self.heroRainbowView.bottomAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:-contentInset]
     ]];
-    if (self.heroIconView) {
-        [constraints addObjectsFromArray:@[
-            [self.heroIconView.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16],
-            [self.heroIconView.centerYAnchor constraintEqualToAnchor:self.heroCard.centerYAnchor],
-            [self.heroIconView.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroCard.topAnchor constant:16],
-            [self.heroIconView.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-16],
-            [self.heroIconView.widthAnchor constraintEqualToConstant:64],
-            [self.heroIconView.heightAnchor constraintEqualToConstant:64],
-            [title.leadingAnchor constraintEqualToAnchor:self.heroIconView.trailingAnchor constant:14]
-        ]];
-    } else {
-        [constraints addObject:[title.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:16]];
-    }
-    [NSLayoutConstraint activateConstraints:constraints];
     self.tableView.tableHeaderView = container;
 }
 
@@ -202,9 +206,8 @@
         header.frame = CGRectMake(0, 0, width, fitting.height);
         self.tableView.tableHeaderView = header;
     }
-    self.heroRainbowLayer.frame = CGRectMake(16, CGRectGetHeight(self.heroCard.bounds) - 15,
-                                             MAX(0, CGRectGetWidth(self.heroCard.bounds) - 32), 3);
-    self.heroRainbowLayer.cornerRadius = 1.5;
+    [header layoutIfNeeded];
+    self.heroRainbowLayer.frame = self.heroRainbowView.bounds;
 }
 
 #pragma mark - Table view data source
@@ -225,24 +228,23 @@
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"Cell"];
+    RHListCell *cell = (RHListCell *)[tableView dequeueReusableCellWithIdentifier:@"Cell" forIndexPath:indexPath];
     
     NSDictionary *groupData = self.menuData[indexPath.section];
     NSArray *items = groupData[@"items"];
     
     NSDictionary *item = items[indexPath.row];
-    cell.textLabel.text = item[@"textLabel"];
-    cell.detailTextLabel.text = item[@"detailTextLabel"];
+    cell.primaryLabel.text = item[@"textLabel"];
+    cell.secondaryLabel.text = item[@"detailTextLabel"];
+    cell.secondaryLabel.hidden = [item[@"detailTextLabel"] length] == 0;
     cell.contentView.backgroundColor = UIColor.clearColor;
-    cell.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
-    cell.textLabel.textColor = RHTheme.textColor;
-    cell.textLabel.adjustsFontForContentSizeCategory = YES;
-    cell.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
-    cell.detailTextLabel.textColor = RHTheme.secondaryTextColor;
-    cell.detailTextLabel.numberOfLines = 0;
-    cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+    cell.primaryLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+    cell.primaryLabel.textColor = RHTheme.textColor;
+    cell.secondaryLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+    cell.secondaryLabel.textColor = RHTheme.secondaryTextColor;
+    [cell setMinimumContentHeight:cell.secondaryLabel.hidden ? 56 : 64];
     if (item[@"symbol"] && item[@"color"]) {
-        cell.imageView.image = [RHTheme tileImageWithSymbol:item[@"symbol"] color:item[@"color"] size:30];
+        cell.leadingIconView.image = [RHTheme tileImageWithSymbol:item[@"symbol"] color:item[@"color"] size:32];
     }
     
     NSDictionary* settings = [AppDelegate getDefaultsForKey:@"settings"];
@@ -255,11 +257,15 @@
             [theSwitch setOn:[[settings objectForKey:item[@"switchKey"]] boolValue] ];
         [theSwitch addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
         if(item[@"disabled"])[theSwitch setEnabled:![item[@"disabled"] boolValue]];
-        cell.accessoryView = theSwitch;
+        [cell setTrailingAccessoryView:theSwitch width:theSwitch.intrinsicContentSize.width];
     }
     
     if([item[@"type"] isEqualToString:@"url"]) {
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightSemibold];
+        UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right" withConfiguration:configuration]];
+        chevron.tintColor = RHTheme.tertiaryTextColor;
+        chevron.contentMode = UIViewContentModeScaleAspectFit;
+        [cell setTrailingAccessoryView:chevron width:chevron.intrinsicContentSize.width];
     }
     
     return cell;
@@ -279,11 +285,6 @@
         updatedCell.backgroundConfiguration = background;
     };
     [cell setNeedsUpdateConfiguration];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSDictionary *item = self.menuData[indexPath.section][@"items"][indexPath.row];
-    return [item[@"detailTextLabel"] length] > 0 ? 64 : 52;
 }
 
 - (void)switchChanged:(id)sender {
@@ -307,13 +308,24 @@
     }
 }
 
-- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
-    UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
-    header.backgroundView.backgroundColor = UIColor.clearColor;
-    header.contentView.backgroundColor = UIColor.clearColor;
-    header.textLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
-    header.textLabel.textColor = RHTheme.secondaryTextColor;
+- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+    UIView *container = [UIView new];
+    UILabel *label = [UILabel new];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    label.text = self.menuData[section][@"groupTitle"];
+    label.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
+    label.textColor = RHTheme.secondaryTextColor;
+    [container addSubview:label];
+    [NSLayoutConstraint activateConstraints:@[
+        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
+        [label.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [label.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
+        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6]
+    ]];
+    return container;
 }
+
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 32; }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];//

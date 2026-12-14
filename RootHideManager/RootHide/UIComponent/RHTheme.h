@@ -4,6 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface RHTheme : NSObject
 + (CGFloat)cardCornerRadius;
++ (CGFloat)cardContentInset;
 + (CGFloat)insetGroupedHorizontalInset;
 + (UIColor *)baseColor;
 + (UIColor *)cardColor;
@@ -32,6 +33,15 @@ NS_ASSUME_NONNULL_BEGIN
 @interface RHCardView : UIView
 @property (nonatomic) CGFloat cornerRadius;
 @property (nonatomic, strong, nullable) UIColor *washColor;
+@end
+
+@interface RHListCell : UITableViewCell
+@property (nonatomic, strong, readonly) UIImageView *leadingIconView;
+@property (nonatomic, strong, readonly) UILabel *primaryLabel;
+@property (nonatomic, strong, readonly) UILabel *secondaryLabel;
+@property (nonatomic, strong, readonly) UIView *accessoryContainer;
+- (void)setTrailingAccessoryView:(nullable UIView *)view width:(CGFloat)width;
+- (void)setMinimumContentHeight:(CGFloat)height;
 @end
 
 @interface RHRingView : UIView
