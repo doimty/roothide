@@ -5,7 +5,7 @@ doimty 维护的 RootHide 越狱工具合集（私有）。两个独立工程放
 | 目录 | 内容 | 上游 | 许可 |
 |---|---|---|---|
 | `Sileo/` | Sileo-roothide 包管理器，修复刷新源时进度条走满后长时间卡顿、CPU 拉满 | [roothide/Sileo-roothide](https://github.com/roothide/Sileo-roothide) main `36f1e2f` | BSD-4-Clause，见 `Sileo/LICENSE` |
-| `RootHideManager/` | RootHide Manager，改为 MntKit 同款液态玻璃界面，去掉风险弹窗 | [roothide/RootHideManagerApp](https://github.com/roothide/RootHideManagerApp)（经 [doimty/RootHideManagerApp](https://github.com/doimty/RootHideManagerApp) main `50047a9`） | 见 `RootHideManager/LICENSE` |
+| `RootHideManager/` | RootHide Manager，改为 MntKit 同款液态玻璃界面，去掉风险弹窗 | [roothide/RootHideManagerApp](https://github.com/roothide/RootHideManagerApp)（经 [doimty/RootHideManagerApp](https://github.com/doimty/RootHideManagerApp) main `50047a9`） | MIT，见 `RootHideManager/LICENSE` |
 
 两部分都用 subtree 方式导入，保留上游完整提交历史。
 
