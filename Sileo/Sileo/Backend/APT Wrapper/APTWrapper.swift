@@ -129,9 +129,65 @@ class APTWrapper {
         return false
 
         #else
-        //why use sh? apt-key is a shell script
-        let (_, output, _) = spawn(command: CommandPath.sh, args: ["sh", rootfs(CommandPath.aptkey), "verify", "-q", "--status-fd", "1", rootfs(key), rootfs(data)])
+        let fileManager = FileManager.default
+        let trustedKeyring = "\(CommandPath.prefix)/etc/apt/trusted.gpg"
+        let trustedKeyringsDirectory = CommandPath.gpg
+        var keyrings: [String] = []
 
+        if let attributes = try? fileManager.attributesOfItem(atPath: trustedKeyring),
+           attributes[.type] as? FileAttributeType == .typeRegular {
+            keyrings.append(trustedKeyring)
+        }
+
+        var hasAscKeyring = false
+        var keyringsDirectoryWasRead = false
+        if let files = try? fileManager.contentsOfDirectory(atPath: trustedKeyringsDirectory) {
+            keyringsDirectoryWasRead = true
+            hasAscKeyring = files.contains { ($0 as NSString).pathExtension == "asc" }
+            let gpgKeyrings = files
+                .filter { ($0 as NSString).pathExtension == "gpg" }
+                .sorted()
+                .compactMap { filename -> String? in
+                    let path = (trustedKeyringsDirectory as NSString).appendingPathComponent(filename)
+                    guard let attributes = try? fileManager.attributesOfItem(atPath: path),
+                          attributes[.type] as? FileAttributeType == .typeRegular else {
+                        return nil
+                    }
+                    return path
+                }
+            keyrings.append(contentsOf: gpgKeyrings)
+        }
+
+        let gpgvExistsAndIsExecutable = fileManager.fileExists(atPath: CommandPath.gpgv)
+            && fileManager.isExecutableFile(atPath: CommandPath.gpgv)
+        var useGPGV = keyringsDirectoryWasRead && !hasAscKeyring
+            && gpgvExistsAndIsExecutable && !keyrings.isEmpty
+        var output = ""
+
+        if useGPGV {
+            var arguments = ["gpgv", "--status-fd", "1"]
+            for keyring in keyrings {
+                arguments.append(contentsOf: ["--keyring", rootfs(keyring)])
+            }
+            arguments.append(contentsOf: [rootfs(key), rootfs(data)])
+            (_, output, _) = spawn(command: CommandPath.gpgv, args: arguments)
+            useGPGV = output.components(separatedBy: "\n").contains { $0.hasPrefix(GNUPGPREFIX) }
+        }
+
+        if useGPGV {
+            NSLog("SileoLog: verifySignature via gpgv")
+        } else {
+            NSLog("SileoLog: verifySignature via apt-key")
+            //why use sh? apt-key is a shell script
+            let (_, aptKeyOutput, _) = spawn(command: CommandPath.sh, args: ["sh", rootfs(CommandPath.aptkey), "verify", "-q", "--status-fd", "1", rootfs(key), rootfs(data)])
+            output = aptKeyOutput
+        }
+
+        return parseSignatureVerificationOutput(output, error: &error)
+        #endif
+    }
+
+    private class func parseSignatureVerificationOutput(_ output: String, error: inout String) -> Bool {
         let outputLines = output.components(separatedBy: "\n")
 
         var keyIsGood = false
@@ -171,8 +227,6 @@ class APTWrapper {
             }
         }
         return keyIsGood && keyIsTrusted
-
-        #endif
     }
 
     public class func performOperations(installs: [DownloadPackage],

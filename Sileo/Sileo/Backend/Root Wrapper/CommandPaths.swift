@@ -139,6 +139,14 @@ public class CommandPath {
         return "\(prefix)/usr/bin/apt-key"
         #endif
     }()
+
+    static var gpgv: String = {
+        #if targetEnvironment(macCatalyst)
+        return "\(prefix)/bin/gpgv"
+        #else
+        return "\(prefix)/usr/bin/gpgv"
+        #endif
+    }()
     
     static var gpg: String = {
         "\(prefix)/etc/apt/trusted.gpg.d/"
