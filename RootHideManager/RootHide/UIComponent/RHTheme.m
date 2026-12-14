@@ -48,21 +48,39 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 }
 
 + (UIImage *)tileImageWithSymbol:(NSString *)symbol color:(UIColor *)color size:(CGFloat)size {
-    UIImageAsset *asset = [[UIImageAsset alloc] init];
+    static NSCache<NSArray *, UIImageAsset *> *cache;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        cache = [NSCache new];
+        cache.countLimit = 128;
+    });
+
     CGFloat scale = UIScreen.mainScreen.scale;
-    NSArray<NSNumber *> *styles = @[@(UIUserInterfaceStyleLight), @(UIUserInterfaceStyleDark)];
-    for (NSNumber *styleNumber in styles) {
-        UITraitCollection *style = [UITraitCollection traitCollectionWithUserInterfaceStyle:styleNumber.integerValue];
-        UITraitCollection *scaleTraits = [UITraitCollection traitCollectionWithDisplayScale:scale];
-        UITraitCollection *traits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[style, scaleTraits]];
-        UIColor *resolved = RHResolvedColor(color, traits);
+    UITraitCollection *scaleTraits = [UITraitCollection traitCollectionWithDisplayScale:scale];
+    UITraitCollection *currentTraits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[UITraitCollection.currentTraitCollection, scaleTraits]];
+    UITraitCollection *lightTraits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[currentTraits, [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight]]];
+    UITraitCollection *darkTraits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[currentTraits, [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]]];
+    NSArray<UITraitCollection *> *appearances = @[lightTraits, darkTraits];
+    NSArray<UIColor *> *colors = @[RHResolvedColor(color, lightTraits), RHResolvedColor(color, darkTraits)];
+    // Theme colors are dynamic and may be newly allocated on each call. Key by
+    // both resolved colors so equivalent colors share an appearance-aware asset.
+    NSArray *key = @[symbol, colors[0], colors[1], @(size), @(scale)];
+    UIImageAsset *asset = [cache objectForKey:key];
+    if (asset) return [asset imageWithTraitCollection:currentTraits];
+
+    asset = [[UIImageAsset alloc] init];
+    for (NSUInteger index = 0; index < appearances.count; index++) {
+        UITraitCollection *traits = appearances[index];
+        UIColor *resolved = colors[index];
         UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
         format.scale = scale;
         format.opaque = NO;
         UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(size, size) format:format];
         CGRect rect = CGRectMake(0, 0, size, size);
         UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:size * 0.5 weight:UIImageSymbolWeightSemibold scale:UIImageSymbolScaleMedium];
-        UIImage *glyph = [[UIImage systemImageNamed:symbol withConfiguration:configuration] imageWithTintColor:resolved renderingMode:UIImageRenderingModeAlwaysOriginal];
+        UIImage *sourceGlyph = [UIImage systemImageNamed:symbol withConfiguration:configuration];
+        if (!sourceGlyph) sourceGlyph = [UIImage systemImageNamed:@"doc.fill" withConfiguration:configuration];
+        UIImage *glyph = [sourceGlyph imageWithTintColor:resolved renderingMode:UIImageRenderingModeAlwaysOriginal];
         CGSize glyphSize = glyph.size;
         CGFloat fit = MIN(1.0, MIN(size * 0.56 / MAX(glyphSize.width, 0.01), size * 0.56 / MAX(glyphSize.height, 0.01)));
         CGSize drawSize = CGSizeMake(glyphSize.width * fit, glyphSize.height * fit);
@@ -74,7 +92,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
         }];
         if (image) [asset registerImage:image withTraitCollection:traits];
     }
-    UITraitCollection *currentTraits = [UITraitCollection traitCollectionWithTraitsFromCollections:@[UITraitCollection.currentTraitCollection, [UITraitCollection traitCollectionWithDisplayScale:scale]]];
+    [cache setObject:asset forKey:key];
     UIImage *result = [asset imageWithTraitCollection:currentTraits];
     return result ?: [UIImage new];
 }
@@ -125,6 +143,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 
 @interface RHBackdropView ()
 @property (nonatomic, strong) NSArray<CAGradientLayer *> *glowLayers;
+@property (nonatomic) CGSize glowLayoutSize;
 @end
 
 @implementation RHBackdropView
@@ -132,11 +151,29 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 - (instancetype)initWithCoder:(NSCoder *)coder { if ((self = [super initWithCoder:coder])) [self configure]; return self; }
 - (void)configure {
     self.backgroundColor = RHTheme.baseColor;
+    self.userInteractionEnabled = NO;
+    self.opaque = YES;
     NSMutableArray *layers = [NSMutableArray array];
     for (NSUInteger i = 0; i < 3; i++) { CAGradientLayer *layer = [CAGradientLayer layer]; layer.type = kCAGradientLayerRadial; layer.startPoint = CGPointMake(0.5, 0.5); layer.endPoint = CGPointMake(1, 1); layer.locations = @[@0, @1]; [self.layer addSublayer:layer]; [layers addObject:layer]; }
     self.glowLayers = layers; [self updateGlowColors];
 }
-- (void)layoutSubviews { [super layoutSubviews]; CGFloat w = CGRectGetWidth(self.bounds), h = CGRectGetHeight(self.bounds); CGFloat side = MAX(w, h) * 0.78; CGPoint centers[] = {CGPointMake(w * 0.08, h * 0.08), CGPointMake(w * 0.98, h * 0.52), CGPointMake(w * 0.92, h * 0.96)}; for (NSUInteger i = 0; i < self.glowLayers.count; i++) { CAGradientLayer *layer = self.glowLayers[i]; layer.bounds = CGRectMake(0, 0, side, side); layer.position = centers[i]; } }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGSize size = self.bounds.size;
+    if (CGSizeEqualToSize(size, self.glowLayoutSize)) return;
+    self.glowLayoutSize = size;
+    CGFloat w = size.width, h = size.height;
+    CGFloat side = MAX(w, h) * 0.78;
+    CGPoint centers[] = {CGPointMake(w * 0.08, h * 0.08), CGPointMake(w * 0.98, h * 0.52), CGPointMake(w * 0.92, h * 0.96)};
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    for (NSUInteger i = 0; i < self.glowLayers.count; i++) {
+        CAGradientLayer *layer = self.glowLayers[i];
+        layer.bounds = CGRectMake(0, 0, side, side);
+        layer.position = centers[i];
+    }
+    [CATransaction commit];
+}
 - (void)updateGlowColors {
     CGFloat opacities[] = {self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.13 : 0.16, self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.12 : 0.10, self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.12 : 0.10};
     NSArray *colors = @[@0x5BE37D, @0x5165F0, @0xE24FE8];
@@ -149,15 +186,26 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @property (nonatomic, strong) CAGradientLayer *borderGradient;
 @property (nonatomic, strong) CAShapeLayer *borderMask;
 @property (nonatomic, strong) UIView *washView;
+@property (nonatomic) CGRect borderLayoutBounds;
+@property (nonatomic) CGFloat borderLayoutCornerRadius;
 @end
 
 @implementation RHCardView
 - (instancetype)initWithFrame:(CGRect)frame { if ((self = [super initWithFrame:frame])) [self configure]; return self; }
 - (instancetype)initWithCoder:(NSCoder *)coder { if ((self = [super initWithCoder:coder])) [self configure]; return self; }
 - (void)configure { self.cornerRadius = RHTheme.cardCornerRadius; self.backgroundColor = RHTheme.cardColor; self.layer.cornerCurve = kCACornerCurveContinuous; self.layer.cornerRadius = self.cornerRadius; self.layer.masksToBounds = YES; self.washView = [[UIView alloc] initWithFrame:self.bounds]; self.washView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; self.washView.userInteractionEnabled = NO; [self addSubview:self.washView]; self.borderGradient = [CAGradientLayer layer]; self.borderGradient.startPoint = CGPointMake(0.5, 0); self.borderGradient.endPoint = CGPointMake(0.5, 1); self.borderMask = [CAShapeLayer layer]; self.borderMask.fillColor = UIColor.clearColor.CGColor; self.borderMask.strokeColor = UIColor.blackColor.CGColor; self.borderMask.lineWidth = 1; self.borderGradient.zPosition = 10; self.borderGradient.mask = self.borderMask; [self.layer addSublayer:self.borderGradient]; [self updateBorderColors]; }
-- (void)setCornerRadius:(CGFloat)cornerRadius { _cornerRadius = cornerRadius; self.layer.cornerRadius = cornerRadius; [self setNeedsLayout]; }
+- (void)setCornerRadius:(CGFloat)cornerRadius { if (_cornerRadius == cornerRadius) return; _cornerRadius = cornerRadius; self.layer.cornerRadius = cornerRadius; [self setNeedsLayout]; }
 - (void)setWashColor:(UIColor *)washColor { _washColor = washColor; self.washView.backgroundColor = washColor ?: UIColor.clearColor; }
-- (void)layoutSubviews { [super layoutSubviews]; self.borderGradient.frame = self.bounds; CGRect pathRect = CGRectInset(self.bounds, 0.5, 0.5); self.borderMask.frame = self.bounds; self.borderMask.path = [UIBezierPath bezierPathWithRoundedRect:pathRect cornerRadius:MAX(0, self.cornerRadius - 0.5)].CGPath; }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    if (self.borderMask.path && CGRectEqualToRect(self.bounds, self.borderLayoutBounds) && self.cornerRadius == self.borderLayoutCornerRadius) return;
+    self.borderLayoutBounds = self.bounds;
+    self.borderLayoutCornerRadius = self.cornerRadius;
+    self.borderGradient.frame = self.bounds;
+    CGRect pathRect = CGRectInset(self.bounds, 0.5, 0.5);
+    self.borderMask.frame = self.bounds;
+    self.borderMask.path = [UIBezierPath bezierPathWithRoundedRect:pathRect cornerRadius:MAX(0, self.cornerRadius - 0.5)].CGPath;
+}
 - (void)updateBorderColors { self.borderGradient.colors = @[(id)RHTheme.edgeTopColor.CGColor, (id)RHTheme.edgeBottomColor.CGColor]; }
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection { [super traitCollectionDidChange:previousTraitCollection]; if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) { self.backgroundColor = RHTheme.cardColor; [self updateBorderColors]; } }
 @end
@@ -172,6 +220,8 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @property (nonatomic, strong) NSLayoutConstraint *textTrailingToAccessory;
 @property (nonatomic, strong) NSLayoutConstraint *textTrailingToContent;
 @property (nonatomic, strong) NSLayoutConstraint *minimumHeightConstraint;
+@property (nonatomic, strong) UIView *cachedAccessoryView;
+@property (nonatomic, strong) NSArray<NSLayoutConstraint *> *accessoryConstraints;
 @end
 
 @implementation RHGroupedCell
@@ -180,17 +230,18 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
         self.selectionStyle = UITableViewCellSelectionStyleNone;
         self.layer.cornerCurve = kCACornerCurveContinuous;
-        self.layer.masksToBounds = YES;
     }
     return self;
 }
 
 - (void)rh_applyPositionInTableView:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath {
     NSInteger rows = [tableView numberOfRowsInSection:indexPath.section];
-    self.rh_isFirstInSection = indexPath.row == 0;
-    self.rh_isLastInSection = indexPath.row == rows - 1;
+    BOOL first = indexPath.row == 0;
+    BOOL last = indexPath.row == rows - 1;
+    if (self.rh_isFirstInSection == first && self.rh_isLastInSection == last) return;
+    self.rh_isFirstInSection = first;
+    self.rh_isLastInSection = last;
     [self setNeedsLayout];
-    [self setNeedsUpdateConfiguration];
 }
 
 - (void)updateConfigurationUsingState:(UICellConfigurationState *)state {
@@ -198,12 +249,11 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     UIBackgroundConfiguration *background = [UIBackgroundConfiguration listGroupedCellConfiguration];
     background.cornerRadius = 0;
     background.backgroundInsets = NSDirectionalEdgeInsetsZero;
+    background.visualEffect = nil;
     if (state.isHighlighted || state.isSelected) {
         background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.16];
-        background.visualEffect = nil;
     } else {
-        background.backgroundColor = RHTheme.cardColor;
-        background.visualEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+        background.backgroundColor = [RHTheme.cardColor colorWithAlphaComponent:1.0];
     }
     self.backgroundConfiguration = background;
 }
@@ -213,10 +263,12 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     CACornerMask mask = 0;
     if (self.rh_isFirstInSection) mask |= kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
     if (self.rh_isLastInSection) mask |= kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
-    self.layer.cornerCurve = kCACornerCurveContinuous;
-    self.layer.cornerRadius = mask ? RHTheme.cardCornerRadius : 0;
-    self.layer.maskedCorners = mask ?: (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
-    self.layer.masksToBounds = YES;
+    CGFloat radius = mask ? RHTheme.cardCornerRadius : 0;
+    CACornerMask corners = mask ?: (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
+    if (self.layer.cornerRadius != radius) self.layer.cornerRadius = radius;
+    if (self.layer.maskedCorners != corners) self.layer.maskedCorners = corners;
+    BOOL clips = mask != 0;
+    if (self.layer.masksToBounds != clips) self.layer.masksToBounds = clips;
 }
 
 @end
@@ -288,33 +340,47 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 }
 
 - (void)setTrailingAccessoryView:(UIView *)view width:(CGFloat)width {
-    for (UIView *oldView in self.accessoryContainer.subviews) [oldView removeFromSuperview];
-    self.accessoryWidthConstraint.constant = view ? MAX(width, 0) : 0;
+    if (view && view != self.cachedAccessoryView) {
+        [NSLayoutConstraint deactivateConstraints:self.accessoryConstraints ?: @[]];
+        [self.cachedAccessoryView removeFromSuperview];
+        self.cachedAccessoryView = view;
+        view.translatesAutoresizingMaskIntoConstraints = NO;
+        self.accessoryConstraints = @[
+            [view.centerXAnchor constraintEqualToAnchor:self.accessoryContainer.centerXAnchor],
+            [view.centerYAnchor constraintEqualToAnchor:self.accessoryContainer.centerYAnchor],
+            [view.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.accessoryContainer.leadingAnchor],
+            [view.trailingAnchor constraintLessThanOrEqualToAnchor:self.accessoryContainer.trailingAnchor],
+            [view.topAnchor constraintGreaterThanOrEqualToAnchor:self.accessoryContainer.topAnchor],
+            [view.bottomAnchor constraintLessThanOrEqualToAnchor:self.accessoryContainer.bottomAnchor]
+        ];
+    }
+    if (!view) {
+        // Keep the view and its constraints available for the next reuse.
+        [NSLayoutConstraint deactivateConstraints:self.accessoryConstraints ?: @[]];
+        [self.cachedAccessoryView removeFromSuperview];
+    }
+    CGFloat accessoryWidth = view ? MAX(width, 0) : 0;
+    if (self.accessoryWidthConstraint.constant != accessoryWidth) self.accessoryWidthConstraint.constant = accessoryWidth;
     self.accessoryContainer.hidden = view == nil;
-    self.textTrailingToAccessory.active = NO;
-    self.textTrailingToContent.active = NO;
-    self.textTrailingToAccessory.active = view != nil;
+    if (view) self.textTrailingToContent.active = NO;
+    else self.textTrailingToAccessory.active = NO;
     self.textTrailingToContent.active = view == nil;
-    if (!view) return;
-    view.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.accessoryContainer addSubview:view];
-    [NSLayoutConstraint activateConstraints:@[
-        [view.centerXAnchor constraintEqualToAnchor:self.accessoryContainer.centerXAnchor],
-        [view.centerYAnchor constraintEqualToAnchor:self.accessoryContainer.centerYAnchor],
-        [view.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.accessoryContainer.leadingAnchor],
-        [view.trailingAnchor constraintLessThanOrEqualToAnchor:self.accessoryContainer.trailingAnchor],
-        [view.topAnchor constraintGreaterThanOrEqualToAnchor:self.accessoryContainer.topAnchor],
-        [view.bottomAnchor constraintLessThanOrEqualToAnchor:self.accessoryContainer.bottomAnchor]
-    ]];
+    self.textTrailingToAccessory.active = view != nil;
+    if (view && view.superview != self.accessoryContainer) {
+        [self.accessoryContainer addSubview:view];
+        [NSLayoutConstraint activateConstraints:self.accessoryConstraints];
+    }
 }
 
 - (void)setMinimumContentHeight:(CGFloat)height {
-    self.minimumHeightConstraint.constant = MAX(height, 0);
+    CGFloat minimumHeight = MAX(height, 0);
+    if (self.minimumHeightConstraint.constant != minimumHeight) self.minimumHeightConstraint.constant = minimumHeight;
 }
 
 - (void)prepareForReuse {
     [super prepareForReuse];
     self.leadingIconView.image = nil;
+    self.leadingIconView.alpha = 1.0;
     self.primaryLabel.text = nil;
     self.secondaryLabel.text = nil;
     self.secondaryLabel.hidden = NO;
@@ -340,7 +406,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.backgroundColor = UIColor.clearColor; self.ringGradient = [CAGradientLayer layer]; self.ringGradient.type = kCAGradientLayerConic; self.ringGradient.startPoint = CGPointMake(0.5, 0.5); self.ringGradient.endPoint = CGPointMake(0.5, 0); NSMutableArray *colors = [[RHTheme rainbowColors] mutableCopy]; [colors addObject:colors.firstObject]; NSMutableArray *cgColors = [NSMutableArray array]; for (UIColor *color in colors) [cgColors addObject:(id)color.CGColor]; self.ringGradient.colors = cgColors; NSMutableArray *locations = [NSMutableArray array]; for (NSUInteger i = 0; i < cgColors.count; i++) [locations addObject:@((CGFloat)i / (cgColors.count - 1))]; self.ringGradient.locations = locations; self.ringMask = [CAShapeLayer layer]; self.ringMask.fillColor = UIColor.clearColor.CGColor; self.ringMask.strokeColor = UIColor.blackColor.CGColor; self.ringMask.lineWidth = 6; self.ringGradient.mask = self.ringMask; [self.layer addSublayer:self.ringGradient];
     self.valueLabel = [UILabel new]; self.valueLabel.font = [RHTheme fontOfSize:20 weight:UIFontWeightBold textStyle:UIFontTextStyleHeadline]; self.valueLabel.textColor = RHTheme.textColor; self.valueLabel.textAlignment = NSTextAlignmentCenter; self.valueLabel.adjustsFontForContentSizeCategory = YES; self.unitLabel = [UILabel new]; self.unitLabel.font = [RHTheme fontOfSize:11 weight:UIFontWeightRegular textStyle:UIFontTextStyleCaption2]; self.unitLabel.textColor = RHTheme.secondaryTextColor; self.unitLabel.textAlignment = NSTextAlignmentCenter; self.unitLabel.adjustsFontForContentSizeCategory = YES; self.valueLabel.translatesAutoresizingMaskIntoConstraints = NO; self.unitLabel.translatesAutoresizingMaskIntoConstraints = NO; [self addSubview:self.valueLabel]; [self addSubview:self.unitLabel]; [NSLayoutConstraint activateConstraints:@[[self.valueLabel.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [self.valueLabel.centerYAnchor constraintEqualToAnchor:self.centerYAnchor constant:-7], [self.unitLabel.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [self.unitLabel.topAnchor constraintEqualToAnchor:self.valueLabel.bottomAnchor constant:0]]];
 }
-- (void)layoutSubviews { [super layoutSubviews]; self.ringGradient.frame = self.bounds; CGFloat radius = MAX(0, MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) / 2 - 3); self.ringMask.frame = self.bounds; self.ringMask.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) radius:radius startAngle:-M_PI_2 endAngle:(M_PI * 3) / 2 clockwise:YES].CGPath; }
+- (void)layoutSubviews { [super layoutSubviews]; if (self.ringMask.path && CGRectEqualToRect(self.ringGradient.frame, self.bounds)) return; self.ringGradient.frame = self.bounds; CGFloat radius = MAX(0, MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) / 2 - 3); self.ringMask.frame = self.bounds; self.ringMask.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) radius:radius startAngle:-M_PI_2 endAngle:(M_PI * 3) / 2 clockwise:YES].CGPath; }
 @end
 
 typedef NS_ENUM(NSUInteger, RHLiquidGlassStyle) {

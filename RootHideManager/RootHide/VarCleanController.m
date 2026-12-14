@@ -6,6 +6,44 @@
 // Read and written only on the main thread, by both refresh and clean.
 static BOOL tableDataBusy = NO;
 
+static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
+    if (isFolder) return @"folder.fill";
+    static NSDictionary<NSString *, NSString *> *symbols;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        symbols = @{@"plist": @"doc.text.fill", @"json": @"doc.text.fill",
+                    @"db": @"cylinder.split.1x2.fill", @"sqlite": @"cylinder.split.1x2.fill",
+                    @"log": @"doc.plaintext.fill", @"txt": @"doc.plaintext.fill"};
+    });
+    return symbols[name.pathExtension.lowercaseString] ?: @"doc.fill";
+}
+
+@interface RHVarCleanCell : RHListCell
+@property (nonatomic, strong) ZFCheckbox *checkbox;
+@property (nonatomic, strong) UILongPressGestureRecognizer *longPressRecognizer;
+@end
+
+@implementation RHVarCleanCell
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
+        self.primaryLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+        self.secondaryLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+        self.secondaryLabel.textColor = RHTheme.secondaryTextColor;
+        _checkbox = [[ZFCheckbox alloc] initWithFrame:CGRectMake(0, 0, 24, 24)];
+        _checkbox.userInteractionEnabled = NO; // Passthrough to didSelectRowAtIndexPath.
+        _checkbox.backgroundColor = UIColor.clearColor;
+        [self setTrailingAccessoryView:_checkbox width:24];
+        [NSLayoutConstraint activateConstraints:@[
+            [_checkbox.widthAnchor constraintEqualToConstant:24],
+            [_checkbox.heightAnchor constraintEqualToConstant:24]
+        ]];
+    }
+    return self;
+}
+
+@end
+
 @interface varCleanController ()
 @property (nonatomic, retain) NSMutableArray* tableData;
 @property (nonatomic, strong) RHCardView *heroCard;
@@ -13,6 +51,8 @@ static BOOL tableDataBusy = NO;
 @property (nonatomic, strong) UILabel *heroTitleLabel;
 @property (nonatomic, strong) UILabel *heroSelectedLabel;
 @property (nonatomic, strong) UIButton *heroCleanButton;
+@property (nonatomic) CGFloat heroLayoutWidth;
+@property (nonatomic) BOOL heroHeaderNeedsLayout;
 @end
 
 @implementation varCleanController
@@ -42,7 +82,7 @@ static BOOL tableDataBusy = NO;
     self.tableView.sectionHeaderTopPadding = 16;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 64;
-    [self.tableView registerClass:RHListCell.class forCellReuseIdentifier:@"Cell"];
+    [self.tableView registerClass:RHVarCleanCell.class forCellReuseIdentifier:@"Cell"];
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
     
@@ -169,12 +209,14 @@ static BOOL tableDataBusy = NO;
 - (void)refreshHero {
     if (!self.heroRing) return;
     NSUInteger cleanable = [self cleanableItemCount];
+    NSUInteger selected = [self selectedItemCount];
     self.heroRing.valueLabel.text = [NSString stringWithFormat:@"%lu", (unsigned long)cleanable];
     self.heroRing.unitLabel.text = Localized(@"items");
     self.heroTitleLabel.text = [NSString stringWithFormat:Localized(@"%lu items cleanable"), (unsigned long)cleanable];
-    self.heroSelectedLabel.text = [NSString stringWithFormat:Localized(@"%lu selected"), (unsigned long)[self selectedItemCount]];
-    self.heroCleanButton.enabled = [self selectedItemCount] > 0;
+    self.heroSelectedLabel.text = [NSString stringWithFormat:Localized(@"%lu selected"), (unsigned long)selected];
+    self.heroCleanButton.enabled = selected > 0;
     self.heroCleanButton.alpha = self.heroCleanButton.enabled ? 1.0 : 0.4;
+    self.heroHeaderNeedsLayout = YES;
     [self.view setNeedsLayout];
 }
 
@@ -184,6 +226,9 @@ static BOOL tableDataBusy = NO;
     if (!header) return;
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
     if (width <= 0) return;
+    if (!self.heroHeaderNeedsLayout && fabs(width - self.heroLayoutWidth) <= 0.5) return;
+    self.heroHeaderNeedsLayout = NO;
+    self.heroLayoutWidth = width;
     header.frame = CGRectMake(0, 0, width, header.frame.size.height);
     CGSize fitting = [header systemLayoutSizeFittingSize:CGSizeMake(width, UIViewNoIntrinsicMetric)
                          withHorizontalFittingPriority:UILayoutPriorityRequired
@@ -191,6 +236,14 @@ static BOOL tableDataBusy = NO;
     if (fabs(header.frame.size.height - fitting.height) > 0.5) {
         header.frame = CGRectMake(0, 0, width, fitting.height);
         self.tableView.tableHeaderView = header;
+    }
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if (![self.traitCollection.preferredContentSizeCategory isEqualToString:previousTraitCollection.preferredContentSizeCategory]) {
+        self.heroHeaderNeedsLayout = YES;
+        if (self.isViewLoaded) [self.view setNeedsLayout];
     }
 }
 
@@ -448,6 +501,7 @@ NSArray* GetDirectoryContents(NSString* path)
                 @"name": file,
                 @"path": fullPath,
                 @"isFolder": @(isFolder),
+                @"symbol": RHVarCleanSymbol(file, isFolder),
                 @"checked": @(checked),
                 @"ignored": @(ignored),
             }.mutableCopy;
@@ -651,50 +705,32 @@ NSArray* GetDirectoryContents(NSString* path)
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 32; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    RHListCell *cell = (RHListCell *)[tableView dequeueReusableCellWithIdentifier:@"Cell" forIndexPath:indexPath];
+    RHVarCleanCell *cell = (RHVarCleanCell *)[tableView dequeueReusableCellWithIdentifier:@"Cell" forIndexPath:indexPath];
     
     NSDictionary *groupData = self.tableData[indexPath.section];
     NSArray *items = groupData[@"items"];
     
     NSDictionary *item = items[indexPath.row];
-    NSString *iconText = [item[@"isFolder"] boolValue] ? @"🗂️" : @"📄";
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(32, 32), NO, 0);
-    NSDictionary *iconAttributes = @{NSFontAttributeName:[UIFont systemFontOfSize:26]};
-    CGSize iconSize = [iconText sizeWithAttributes:iconAttributes];
-    [iconText drawAtPoint:CGPointMake((32 - iconSize.width) / 2, (32 - iconSize.height) / 2) withAttributes:iconAttributes];
-    cell.leadingIconView.image = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
+    BOOL ignored = [item[@"ignored"] boolValue];
+    UIColor *iconColor = [item[@"isFolder"] boolValue] ? RHTheme.accentColor : RHTheme.secondaryTextColor;
+    cell.leadingIconView.image = [RHTheme tileImageWithSymbol:(item[@"symbol"] ?: @"doc.fill") color:iconColor size:32];
+    cell.leadingIconView.alpha = ignored ? 0.4 : 1.0;
     cell.primaryLabel.text = item[@"name"];
-    cell.primaryLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
-    cell.primaryLabel.textColor = RHTheme.textColor;
+    cell.primaryLabel.textColor = ignored ? RHTheme.tertiaryTextColor : RHTheme.textColor;
     cell.secondaryLabel.text = item[@"detail"];
     cell.secondaryLabel.hidden = [item[@"detail"] length] == 0;
-    cell.secondaryLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
-    cell.secondaryLabel.textColor = RHTheme.secondaryTextColor;
     [cell setMinimumContentHeight:cell.secondaryLabel.hidden ? 56 : 64];
-    if([item[@"ignored"] boolValue]) {
-        cell.primaryLabel.textColor = RHTheme.tertiaryTextColor;
-    }
-    ZFCheckbox *checkbox = [[ZFCheckbox alloc] initWithFrame:CGRectMake(0, 0, 24, 24)];
-    checkbox.userInteractionEnabled = FALSE; //passthrough to didSelectRowAtIndexPath
+    ZFCheckbox *checkbox = cell.checkbox;
     [checkbox setSelected:[item[@"checked"] boolValue]];
     checkbox.lineColor = RHTheme.accentFillColor;
     [checkbox setNeedsLayout];
-    checkbox.backgroundColor = UIColor.clearColor;
     [cell setTrailingAccessoryView:checkbox width:24];
-    [NSLayoutConstraint activateConstraints:@[
-        [checkbox.widthAnchor constraintEqualToConstant:24],
-        [checkbox.heightAnchor constraintEqualToConstant:24]
-    ]];
-    
-    for (UIGestureRecognizer *existing in [cell.contentView.gestureRecognizers copy]) {
-        if ([existing isKindOfClass:UILongPressGestureRecognizer.class]) [cell.contentView removeGestureRecognizer:existing];
+
+    if (!cell.longPressRecognizer) {
+        cell.longPressRecognizer = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(cellLongPress:)];
+        cell.longPressRecognizer.minimumPressDuration = 1;
+        [cell.contentView addGestureRecognizer:cell.longPressRecognizer];
     }
-    UILongPressGestureRecognizer *gest = [[UILongPressGestureRecognizer alloc]
-                                          initWithTarget:self action:@selector(cellLongPress:)];
-    [cell.contentView addGestureRecognizer:gest];
-    gest.view.tag = indexPath.row | indexPath.section<<32;
-    gest.minimumPressDuration = 1;
     
     return cell;
 }
@@ -707,8 +743,10 @@ NSArray* GetDirectoryContents(NSString* path)
 {
     if (recognizer.state == UIGestureRecognizerStateBegan)
     {
-        long tag = recognizer.view.tag;
-        NSIndexPath* indexPath = [NSIndexPath indexPathForRow:tag&0xFFFFFFFF inSection:tag>>32];
+        UIView *view = recognizer.view;
+        while (view && ![view isKindOfClass:UITableViewCell.class]) view = view.superview;
+        NSIndexPath *indexPath = view ? [self.tableView indexPathForCell:(UITableViewCell *)view] : nil;
+        if (!indexPath) return;
         
         NSDictionary *groupData = self.tableData[indexPath.section];
         NSArray *items = groupData[@"items"];
@@ -727,9 +765,8 @@ NSArray* GetDirectoryContents(NSString* path)
     [tableView deselectRowAtIndexPath:indexPath animated:YES];//
     if(tableDataBusy) return;
     
-    UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-    RHListCell *listCell = (RHListCell *)cell;
-    ZFCheckbox *checkbox = (ZFCheckbox *)listCell.accessoryContainer.subviews.firstObject;
+    RHVarCleanCell *cell = (RHVarCleanCell *)[tableView cellForRowAtIndexPath:indexPath];
+    ZFCheckbox *checkbox = cell.checkbox;
     
     BOOL newstate = !checkbox.selected;
     

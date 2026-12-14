@@ -17,6 +17,46 @@ bool isRemovableBundlePath(const char* path);
 - (NSArray*)allInstalledApplications;
 @end
 
+@interface RHBlacklistCell : RHGroupedCell
+@property (nonatomic, strong) UISwitch *appSwitch;
+@property (nonatomic, strong) UILongPressGestureRecognizer *longPressRecognizer;
+@property (nonatomic) BOOL actionsConfigured;
+@property (nonatomic, copy) NSString *representedBundleIdentifier;
+@end
+
+@implementation RHBlacklistCell
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    if ((self = [super initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:reuseIdentifier])) {
+        self.imageView.layer.cornerRadius = 9;
+        self.imageView.layer.cornerCurve = kCACornerCurveContinuous;
+        self.imageView.clipsToBounds = YES;
+        self.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+        self.textLabel.textColor = RHTheme.textColor;
+        self.textLabel.adjustsFontForContentSizeCategory = YES;
+        self.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
+        self.detailTextLabel.textColor = RHTheme.secondaryTextColor;
+        self.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+        _appSwitch = [UISwitch new];
+        _appSwitch.onTintColor = RHTheme.accentFillColor;
+        self.accessoryView = _appSwitch;
+        _longPressRecognizer = [UILongPressGestureRecognizer new];
+        _longPressRecognizer.minimumPressDuration = 1;
+        [self.contentView addGestureRecognizer:_longPressRecognizer];
+    }
+    return self;
+}
+
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    self.representedBundleIdentifier = nil;
+    self.imageView.image = nil;
+    self.textLabel.text = nil;
+    self.detailTextLabel.text = nil;
+}
+
+@end
+
 @interface BlacklistViewController () <UIGestureRecognizerDelegate> {
     UISearchController *searchController;
     NSArray *applications;
@@ -27,9 +67,14 @@ bool isRemovableBundlePath(const char* path);
     
     BOOL blacklistDisabled;
     BOOL detectionExpanded;
+    BOOL refreshingApplications;
     CGFloat lastLayoutWidth;
 }
-
+@property (nonatomic, copy) NSDictionary<NSString *, NSNumber *> *appConfiguration;
+@property (nonatomic, strong) NSCache<NSString *, UIImage *> *appIconCache;
+@property (nonatomic, strong) NSOperationQueue *iconLoadQueue;
+@property (nonatomic, strong) NSMutableSet<NSString *> *pendingIconLoads;
+@property (nonatomic) NSUInteger iconCacheGeneration;
 @end
 
 @implementation BlacklistViewController
@@ -321,13 +366,22 @@ bool isRemovableBundlePath(const char* path);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 64;
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 66, 0, 0);
+    [self.tableView registerClass:RHBlacklistCell.class forCellReuseIdentifier:@"Cell"];
     self.definesPresentationContext = YES;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     self.navigationController.navigationBar.prefersLargeTitles = YES;
     
     [self setTitle:Localized(@"Blacklist")];
     
-    self->blacklistDisabled = [[AppDelegate getDefaultsForKey:@"blacklistDisabled"] boolValue];
+    [self refreshAppConfiguration];
+    self.appIconCache = [NSCache new];
+    self.appIconCache.countLimit = 512;
+    self.appIconCache.totalCostLimit = 24 * 1024 * 1024;
+    self.pendingIconLoads = [NSMutableSet new];
+    self.iconLoadQueue = [NSOperationQueue new];
+    self.iconLoadQueue.name = @"RootHide.BlacklistIcons";
+    self.iconLoadQueue.maxConcurrentOperationCount = 2;
+    self.iconLoadQueue.qualityOfService = NSQualityOfServiceUserInitiated;
     detectionExpanded = NO;
     
     isFiltered = false;
@@ -346,8 +400,9 @@ bool isRemovableBundlePath(const char* path);
     [refreshControl addTarget:self action:@selector(manualRefresh) forControlEvents:UIControlEventValueChanged];
     self.tableView.refreshControl = refreshControl;
     
-    self->applications = [self updateData];
-    self->appsArray = [self sortAppList:YES];
+    self->applications = @[];
+    self->appsArray = @[];
+    [self startRefresh:YES];
     
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(autoRefresh)
                                           name:UIApplicationWillEnterForegroundNotification object:nil];
@@ -358,15 +413,23 @@ bool isRemovableBundlePath(const char* path);
 }
 
 - (void)startRefresh:(BOOL)resort {
+    if (refreshingApplications) return;
+    refreshingApplications = YES;
     [self.tableView.refreshControl beginRefreshing];
     dispatch_async(dispatch_get_global_queue(0, 0), ^{
         NSArray* newData = [self updateData];
         dispatch_async(dispatch_get_main_queue(), ^{
+            [self refreshAppConfiguration];
+            self.iconCacheGeneration++;
+            [self.iconLoadQueue cancelAllOperations];
+            [self.pendingIconLoads removeAllObjects];
+            [self.appIconCache removeAllObjects];
             self->applications = newData;
             self->appsArray = [self sortAppList:resort];
             [self reloadSearch];
             [self.tableView reloadData];
             [self.tableView.refreshControl endRefreshing];
+            self->refreshingApplications = NO;
         });
     });
 }
@@ -381,10 +444,26 @@ bool isRemovableBundlePath(const char* path);
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    [self.tableView.refreshControl beginRefreshing];
-    [self.tableView.refreshControl endRefreshing];
+    if ([self refreshAppConfiguration]) {
+        self->appsArray = [self sortAppList:YES];
+        [self reloadSearch];
+        [self.tableView reloadData];
+    }
+    if (!refreshingApplications) {
+        [self.tableView.refreshControl beginRefreshing];
+        [self.tableView.refreshControl endRefreshing];
+    }
     [self refreshDetectionHeader];
     [self refreshSpinlockFooter];
+}
+
+- (BOOL)refreshAppConfiguration {
+    NSDictionary *configuration = [AppDelegate getDefaultsForKey:@"appconfig"] ?: @{};
+    BOOL disabled = [[AppDelegate getDefaultsForKey:@"blacklistDisabled"] boolValue];
+    BOOL changed = ![self.appConfiguration isEqualToDictionary:configuration] || blacklistDisabled != disabled;
+    self.appConfiguration = configuration;
+    blacklistDisabled = disabled;
+    return changed;
 }
 
 - (NSArray*)sortAppList:(BOOL)sortWithStatus {
@@ -392,7 +471,7 @@ bool isRemovableBundlePath(const char* path);
     
     if(sortWithStatus)
     {
-        NSMutableDictionary* appconfig = [AppDelegate getDefaultsForKey:@"appconfig"];
+        NSDictionary *appconfig = self.appConfiguration;
         
         result = [applications sortedArrayUsingComparator:^NSComparisonResult(RHMInstalledAppInfo*app1, RHMInstalledAppInfo*app2) {
 
@@ -487,53 +566,63 @@ bool isRemovableBundlePath(const char* path);
     [tableView deselectRowAtIndexPath:indexPath animated:YES];//
 }
 
-- (UIImage *)imageWithImage:(UIImage *)image scaledToSize:(CGSize)newSize {
-    UIGraphicsBeginImageContextWithOptions(newSize, NO, 0.0);
-    [image drawInRect:CGRectMake(0, 0, newSize.width, newSize.height)];
-    UIImage *newImage = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
-    return newImage;
+- (void)loadIconForApp:(RHMInstalledAppInfo *)app {
+    NSString *identifier = app.bundleIdentifier;
+    if (!identifier.length || [self.pendingIconLoads containsObject:identifier]) return;
+    [self.pendingIconLoads addObject:identifier];
+    NSUInteger generation = self.iconCacheGeneration;
+    CGFloat scale = self.tableView.traitCollection.displayScale ?: UIScreen.mainScreen.scale;
+    [self.iconLoadQueue addOperationWithBlock:^{
+        @autoreleasepool {
+            UIImage *image = app.icon;
+            UIImage *icon = nil;
+            if (image) {
+                UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+                format.scale = scale;
+                format.opaque = NO;
+                UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(38, 38) format:format];
+                icon = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+                    [image drawInRect:CGRectMake(0, 0, 38, 38)];
+                }];
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                // Discard work belonging to a previous app-list refresh.
+                if (generation != self.iconCacheGeneration) return;
+                [self.pendingIconLoads removeObject:identifier];
+                if (!icon) return;
+                CGImageRef cgImage = icon.CGImage;
+                NSUInteger cost = cgImage ? CGImageGetBytesPerRow(cgImage) * CGImageGetHeight(cgImage) : 38 * 38 * 4;
+                [self.appIconCache setObject:icon forKey:identifier cost:cost];
+                for (RHBlacklistCell *cell in self.tableView.visibleCells) {
+                    if ([cell.representedBundleIdentifier isEqualToString:identifier]) {
+                        cell.imageView.image = icon;
+                        [cell setNeedsLayout];
+                    }
+                }
+            });
+        }
+    }];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    RHGroupedCell *cell = [[RHGroupedCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"Cell"];
+    RHBlacklistCell *cell = (RHBlacklistCell *)[tableView dequeueReusableCellWithIdentifier:@"Cell" forIndexPath:indexPath];
     
     RHMInstalledAppInfo* app = isFiltered? filteredApps[indexPath.row] : appsArray[indexPath.row];
     
-    UIImage *image = app.icon;
-    cell.imageView.image = [self imageWithImage:image scaledToSize:CGSizeMake(38, 38)];
-    cell.imageView.layer.cornerRadius = 9;
-    cell.imageView.layer.cornerCurve = kCACornerCurveContinuous;
-    cell.imageView.clipsToBounds = YES;
+    cell.representedBundleIdentifier = app.bundleIdentifier;
+    UIImage *icon = [self.appIconCache objectForKey:app.bundleIdentifier];
+    cell.imageView.image = icon ?: [RHTheme tileImageWithSymbol:@"square.grid.2x2.fill" color:RHTheme.secondaryTextColor size:38];
+    if (!icon) [self loadIconForApp:app];
     
     cell.textLabel.text = app.name;
     cell.detailTextLabel.text = app.bundleIdentifier;
-    cell.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
-    cell.textLabel.textColor = RHTheme.textColor;
-    cell.textLabel.adjustsFontForContentSizeCategory = YES;
-    cell.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
-    cell.detailTextLabel.textColor = RHTheme.secondaryTextColor;
-    cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
-    
-    UISwitch *theSwitch = [[UISwitch alloc] init];
-    theSwitch.onTintColor = RHTheme.accentFillColor;
-    
-    NSMutableDictionary* appconfig = [AppDelegate getDefaultsForKey:@"appconfig"];
-    [theSwitch setOn:[[appconfig objectForKey:app.bundleIdentifier] boolValue]];
-    [theSwitch addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
-    
-    if(blacklistDisabled) {
-        //theSwitch.enabled = NO;
-        [theSwitch setOn:NO];
+    [cell.appSwitch setOn:!blacklistDisabled && [self.appConfiguration[app.bundleIdentifier] boolValue] animated:NO];
+    if (!cell.actionsConfigured) {
+        [cell.appSwitch addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.longPressRecognizer.delegate = self;
+        [cell.longPressRecognizer addTarget:self action:@selector(cellLongPress:)];
+        cell.actionsConfigured = YES;
     }
-    
-    cell.accessoryView = theSwitch;
-    
-    UILongPressGestureRecognizer *gest = [[UILongPressGestureRecognizer alloc]
-                                          initWithTarget:self action:@selector(cellLongPress:)];
-    [cell.contentView addGestureRecognizer:gest];
-    gest.view.tag = indexPath.row | indexPath.section<<32;
-    gest.minimumPressDuration = 1;
     
     return cell;
 }
@@ -544,12 +633,17 @@ bool isRemovableBundlePath(const char* path);
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 64; }
 
+- (NSIndexPath *)indexPathForView:(UIView *)view {
+    while (view && ![view isKindOfClass:UITableViewCell.class]) view = view.superview;
+    return view ? [self.tableView indexPathForCell:(UITableViewCell *)view] : nil;
+}
+
 - (void)cellLongPress:(UIGestureRecognizer *)recognizer
 {
     if (recognizer.state == UIGestureRecognizerStateBegan)
     {
-        long tag = recognizer.view.tag;
-        NSIndexPath* indexPath = [NSIndexPath indexPathForRow:tag&0xFFFFFFFF inSection:tag>>32];
+        NSIndexPath *indexPath = [self indexPathForView:recognizer.view];
+        if (!indexPath) return;
         
         RHMInstalledAppInfo* app = isFiltered? filteredApps[indexPath.row] : appsArray[indexPath.row];
         
@@ -592,11 +686,9 @@ bool isRemovableBundlePath(const char* path);
 }
 
 - (void)switchChanged:(id)sender {
-    // https://stackoverflow.com/questions/31063571/getting-indexpath-from-switch-on-uitableview
     UISwitch *switchInCell = (UISwitch *)sender;
-    
-    CGPoint pos = [switchInCell convertPoint:switchInCell.bounds.origin toView:self.tableView];
-    NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:pos];
+    NSIndexPath *indexPath = [self indexPathForView:switchInCell];
+    if (!indexPath) return;
     
     RHMInstalledAppInfo* app = isFiltered? filteredApps[indexPath.row] : appsArray[indexPath.row];
     
@@ -631,10 +723,11 @@ bool isRemovableBundlePath(const char* path);
     
     // The iOS 15 A12+ spinlock warning is no longer a pop-up: it is the list footer (refreshSpinlockFooter).
     
-    NSMutableDictionary* appconfig = [AppDelegate getDefaultsForKey:@"appconfig"];
+    NSMutableDictionary* appconfig = [[AppDelegate getDefaultsForKey:@"appconfig"] mutableCopy];
     if(!appconfig) appconfig = [[NSMutableDictionary alloc] init];
     [appconfig setObject:@(switchInCell.on) forKey:app.bundleIdentifier];
     [AppDelegate setDefaults:appconfig forKey:@"appconfig"];
+    self.appConfiguration = appconfig;
     
     void killAllForBundle(const char* bundlePath);
     killAllForBundle(app.bundleURL.path.UTF8String);
