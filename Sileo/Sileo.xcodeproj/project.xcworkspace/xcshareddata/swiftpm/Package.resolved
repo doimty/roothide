@@ -1,0 +1,106 @@
+{
+  "object": {
+    "pins": [
+      {
+        "package": "Alderis",
+        "repositoryURL": "https://github.com/elihwyma/Alderis.git",
+        "state": {
+          "branch": "master",
+          "revision": "95030bfc6afc5d58a22aaa013e0f4c77317b57a1",
+          "version": null
+        }
+      },
+      {
+        "package": "Cosmos",
+        "repositoryURL": "https://github.com/evgenyneu/Cosmos.git",
+        "state": {
+          "branch": null,
+          "revision": "cce521e734d0090494bd4afab5fd2e2f2465c1af",
+          "version": "23.0.0"
+        }
+      },
+      {
+        "package": "Down",
+        "repositoryURL": "https://github.com/johnxnguyen/Down.git",
+        "state": {
+          "branch": null,
+          "revision": "f34b166be1f1db4aa8f573067e901d72f2a6be57",
+          "version": "0.11.0"
+        }
+      },
+      {
+        "package": "JJLISO8601DateFormatter",
+        "repositoryURL": "https://github.com/michaeleisel/JJLISO8601DateFormatter",
+        "state": {
+          "branch": null,
+          "revision": "de422afd9a47b72703c30a81423c478337191390",
+          "version": "0.1.6"
+        }
+      },
+      {
+        "package": "LNPopupController",
+        "repositoryURL": "https://github.com/elihwyma/LNPopupController",
+        "state": {
+          "branch": "main",
+          "revision": "6cdb4a977b8e0253305cd5009e33028d90631788",
+          "version": null
+        }
+      },
+      {
+        "package": "LNZTreeView",
+        "repositoryURL": "https://github.com/elihwyma/LNZTreeView",
+        "state": {
+          "branch": "master",
+          "revision": "bb7f9b77989e1c07460319e7bd4d1fcbf7cb26ae",
+          "version": null
+        }
+      },
+      {
+        "package": "Onboarding",
+        "repositoryURL": "https://github.com/elihwyma/Onboarding",
+        "state": {
+          "branch": null,
+          "revision": "a812902731170e77b5cccab8403152d683a04134",
+          "version": "1.0.1"
+        }
+      },
+      {
+        "package": "SQLite.swift",
+        "repositoryURL": "https://github.com/stephencelis/SQLite.swift.git",
+        "state": {
+          "branch": null,
+          "revision": "7a2e3cd27de56f6d396e84f63beefd0267b55ccb",
+          "version": "0.14.1"
+        }
+      },
+      {
+        "package": "SwipeCellKit",
+        "repositoryURL": "https://github.com/SwipeCellKit/SwipeCellKit.git",
+        "state": {
+          "branch": null,
+          "revision": "7219cad3098637176ace311510d11467dbfb9bb0",
+          "version": "2.7.1"
+        }
+      },
+      {
+        "package": "ZippyJSON",
+        "repositoryURL": "https://github.com/michaeleisel/ZippyJSON.git",
+        "state": {
+          "branch": null,
+          "revision": "c4ab804780b64979f19268619dfa563b6be58f7d",
+          "version": "1.2.10"
+        }
+      },
+      {
+        "package": "ZippyJSONCFamily",
+        "repositoryURL": "https://github.com/michaeleisel/ZippyJSONCFamily",
+        "state": {
+          "branch": null,
+          "revision": "8abdd7a5e943afe68e7b03fdaa63b21c042a3893",
+          "version": "1.2.9"
+        }
+      }
+    ]
+  },
+  "version": 1
+}
