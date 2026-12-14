@@ -1,0 +1,71 @@
+# doimty/roothide — two RootHide (iphoneos-arm64e) debs, built only on request.
+workflows:
+  sileo-roothide:
+    name: Sileo (roothide, arm64e)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Tools
+        script: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install ldid dpkg
+          xcodebuild -version
+      - name: Build deb
+        script: |
+          set -e
+          cd Sileo
+          make clean >/dev/null 2>&1 || true
+          make package DEBUG=0 ALL_BOOTSTRAPS=1 SILEO_PLATFORM=iphoneos-arm64e V=1
+          mkdir -p "$CM_BUILD_DIR/out"
+          cp packages/*.deb "$CM_BUILD_DIR/out/"
+      - name: Check package
+        script: |
+          set -e
+          for deb in $CM_BUILD_DIR/out/*.deb; do
+            dpkg-deb -f "$deb" Package Version Architecture
+            rm -rf /tmp/x && dpkg-deb -x "$deb" /tmp/x
+            bin=$(ls -d /tmp/x/Applications/*.app)/$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" /tmp/x/Applications/*.app/Info.plist)
+            lipo -archs "$bin"
+            otool -L "$bin" | grep -i roothide || true
+            shasum -a 256 "$deb"
+          done
+    artifacts:
+      - out/*.deb
+
+  rhm-roothide:
+    name: RootHide Manager (roothide, arm64e)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Tools and Theos (roothide)
+        script: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install ldid dpkg make
+          git clone -q --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/theos"
+          xcodebuild -version
+      - name: Build deb
+        script: |
+          set -e
+          export THEOS="$HOME/theos"
+          export PATH="$(brew --prefix make)/libexec/gnubin:$PATH"
+          cd RootHideManager
+          make package FINALPACKAGE=1
+          mkdir -p "$CM_BUILD_DIR/out"
+          cp packages/*.deb "$CM_BUILD_DIR/out/"
+      - name: Check package
+        script: |
+          set -e
+          for deb in $CM_BUILD_DIR/out/*.deb; do
+            dpkg-deb -f "$deb" Package Version Architecture
+            rm -rf /tmp/x && dpkg-deb -x "$deb" /tmp/x
+            find /tmp/x -maxdepth 3 -name RootHide.app
+            bin=$(find /tmp/x -path '*RootHide.app/RootHide' | head -1)
+            lipo -archs "$bin"
+            shasum -a 256 "$deb"
+          done
+    artifacts:
+      - out/*.deb
