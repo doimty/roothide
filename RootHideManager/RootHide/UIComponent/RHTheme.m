@@ -108,13 +108,13 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     navigation.shadowColor = self.separatorColor;
     navigation.titleTextAttributes = @{NSForegroundColorAttributeName: self.textColor};
     navigation.largeTitleTextAttributes = @{NSForegroundColorAttributeName: self.textColor, NSFontAttributeName: [self fontOfSize:34 weight:UIFontWeightBold textStyle:UIFontTextStyleLargeTitle]};
-    UINavigationBarAppearance *scrollEdge = [UINavigationBarAppearance new];
-    [scrollEdge configureWithTransparentBackground];
-    scrollEdge.titleTextAttributes = navigation.titleTextAttributes;
-    scrollEdge.largeTitleTextAttributes = navigation.largeTitleTextAttributes;
+    // Always keep the frosted background: large title + search bar must never sit on bare content.
+    UINavigationBarAppearance *scrollEdge = [navigation copy];
     UINavigationBar *navigationBar = [UINavigationBar appearance];
     navigationBar.standardAppearance = navigation;
     navigationBar.scrollEdgeAppearance = scrollEdge;
+    navigationBar.compactAppearance = navigation;
+    if (@available(iOS 15.0, *)) navigationBar.compactScrollEdgeAppearance = scrollEdge;
     navigationBar.tintColor = self.accentColor;
     navigationBar.prefersLargeTitles = YES;
 
