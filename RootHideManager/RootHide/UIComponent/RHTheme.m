@@ -97,23 +97,6 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     return result ?: [UIImage new];
 }
 
-+ (void)applyInlineTitle:(NSString *)title toViewController:(UIViewController *)controller {
-    controller.title = title; // keeps tab item / back button text
-    UINavigationItem *item = controller.navigationItem;
-    item.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
-    item.titleView = [[UIView alloc] initWithFrame:CGRectZero];
-    controller.navigationController.navigationBar.prefersLargeTitles = NO;
-    UILabel *label = [UILabel new];
-    label.text = title;
-    label.font = [self fontOfSize:28 weight:UIFontWeightBold textStyle:UIFontTextStyleTitle1];
-    label.textColor = self.textColor;
-    label.adjustsFontSizeToFitWidth = YES;
-    label.minimumScaleFactor = 0.8;
-    [label sizeToFit];
-    item.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:label];
-    item.leftItemsSupplementBackButton = NO;
-}
-
 + (void)updateNavigationBarOfController:(UIViewController *)controller scrollView:(UIScrollView *)scrollView {
     if (!controller || !scrollView) return;
     BOOL scrolled = scrollView.contentOffset.y > -scrollView.adjustedContentInset.top + 0.5;
@@ -149,7 +132,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     navigationBar.compactAppearance = navigation;
     if (@available(iOS 15.0, *)) navigationBar.compactScrollEdgeAppearance = scrollEdge;
     navigationBar.tintColor = self.accentColor;
-    navigationBar.prefersLargeTitles = NO;
+    navigationBar.prefersLargeTitles = YES;
 
     UITabBarAppearance *tab = [UITabBarAppearance new];
     [tab configureWithTransparentBackground];

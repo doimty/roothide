@@ -94,7 +94,7 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
     
-    [RHTheme applyInlineTitle:Localized(@"varClean") toViewController:self];
+    [self setTitle:Localized(@"varClean")];
     
     UIBarButtonItem *button = [[UIBarButtonItem alloc] initWithTitle:Localized(@"Select All") style:UIBarButtonItemStylePlain target:self action:@selector(batchSelect)];
     self.navigationItem.rightBarButtonItem = button;
