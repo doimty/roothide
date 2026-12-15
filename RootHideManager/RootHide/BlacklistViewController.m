@@ -369,10 +369,9 @@ bool isRemovableBundlePath(const char* path);
     [self.tableView registerClass:RHBlacklistCell.class forCellReuseIdentifier:@"Cell"];
     [self setContentScrollView:self.tableView forEdge:NSDirectionalRectEdgeTop];
     self.definesPresentationContext = YES;
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
-    self.navigationController.navigationBar.prefersLargeTitles = YES;
+
     
-    [self setTitle:Localized(@"Blacklist")];
+    [RHTheme applyInlineTitle:Localized(@"Blacklist") toViewController:self];
     
     [self refreshAppConfiguration];
     self.appIconCache = [NSCache new];

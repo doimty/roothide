@@ -93,7 +93,7 @@
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
     [self setContentScrollView:self.tableView forEdge:NSDirectionalRectEdgeTop];
     
-    [self setTitle:Localized(@"Settings")];
+    [RHTheme applyInlineTitle:Localized(@"Settings") toViewController:self];
     
     [self reloadMenu];
     [self buildHeroHeader];
