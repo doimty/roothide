@@ -114,6 +114,18 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     item.leftItemsSupplementBackButton = NO;
 }
 
++ (void)updateNavigationBarOfController:(UIViewController *)controller scrollView:(UIScrollView *)scrollView {
+    if (!controller || !scrollView) return;
+    BOOL scrolled = scrollView.contentOffset.y > -scrollView.adjustedContentInset.top + 0.5;
+    UINavigationItem *item = controller.navigationItem;
+    UINavigationBar *bar = controller.navigationController.navigationBar;
+    UINavigationBarAppearance *frosted = bar.standardAppearance ?: [UINavigationBar appearance].standardAppearance;
+    UINavigationBarAppearance *target = scrolled ? frosted : nil; // nil falls back to the transparent scroll-edge look
+    if (item.scrollEdgeAppearance == target) return;
+    item.scrollEdgeAppearance = target;
+    if (@available(iOS 15.0, *)) item.compactScrollEdgeAppearance = target;
+}
+
 + (void)installAppearanceOnWindow:(UIWindow *)window {
     window.tintColor = self.accentColor;
     window.backgroundColor = self.baseColor;
@@ -125,8 +137,12 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     navigation.shadowColor = self.separatorColor;
     navigation.titleTextAttributes = @{NSForegroundColorAttributeName: self.textColor};
     navigation.largeTitleTextAttributes = @{NSForegroundColorAttributeName: self.textColor, NSFontAttributeName: [self fontOfSize:34 weight:UIFontWeightBold textStyle:UIFontTextStyleLargeTitle]};
-    // Always keep the frosted background: large title + search bar must never sit on bare content.
-    UINavigationBarAppearance *scrollEdge = [navigation copy];
+    // At the top the bar is transparent; once content scrolls under it, it turns frosted
+    // (driven manually by +updateNavigationBarOfController:scrollView:).
+    UINavigationBarAppearance *scrollEdge = [UINavigationBarAppearance new];
+    [scrollEdge configureWithTransparentBackground];
+    scrollEdge.titleTextAttributes = navigation.titleTextAttributes;
+    scrollEdge.largeTitleTextAttributes = navigation.largeTitleTextAttributes;
     UINavigationBar *navigationBar = [UINavigationBar appearance];
     navigationBar.standardAppearance = navigation;
     navigationBar.scrollEdgeAppearance = scrollEdge;

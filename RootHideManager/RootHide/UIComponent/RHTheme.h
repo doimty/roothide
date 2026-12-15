@@ -27,6 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)installAppearanceOnWindow:(UIWindow *)window;
 /// CocoaTop-style compact header: bold title on the same row as the bar buttons, no large-title band.
 + (void)applyInlineTitle:(NSString *)title toViewController:(UIViewController *)controller;
++ (void)updateNavigationBarOfController:(UIViewController *)controller scrollView:(UIScrollView *)scrollView;
 @end
 
 @interface RHBackdropView : UIView

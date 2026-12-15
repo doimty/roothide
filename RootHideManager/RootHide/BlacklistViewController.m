@@ -733,4 +733,13 @@ bool isRemovableBundlePath(const char* path);
     killAllForBundle(app.bundleURL.path.UTF8String);
     
 }
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView == self.tableView) [RHTheme updateNavigationBarOfController:self scrollView:scrollView];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [RHTheme updateNavigationBarOfController:self scrollView:self.tableView];
+}
+
 @end
