@@ -941,7 +941,7 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath
 
 - (UITargetedPreview *)tableView:(UITableView *)tableView
 previewForHighlightingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration {
-    if (tableDataBusy || ![configuration.identifier isKindOfClass:NSString.class]) return nil;
+    if (tableDataBusy || ![(NSObject *)configuration.identifier isKindOfClass:NSString.class]) return nil;
     NSIndexPath *indexPath = [self indexPathForItemPath:(NSString *)configuration.identifier];
     UITableViewCell *cell = indexPath ? [tableView cellForRowAtIndexPath:indexPath] : nil;
     if (!cell) return nil;
