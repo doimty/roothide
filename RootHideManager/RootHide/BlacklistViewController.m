@@ -367,6 +367,7 @@ bool isRemovableBundlePath(const char* path);
     self.tableView.estimatedRowHeight = 64;
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 66, 0, 0);
     [self.tableView registerClass:RHBlacklistCell.class forCellReuseIdentifier:@"Cell"];
+    [self setContentScrollView:self.tableView forEdge:NSDirectionalRectEdgeTop];
     self.definesPresentationContext = YES;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     self.navigationController.navigationBar.prefersLargeTitles = YES;

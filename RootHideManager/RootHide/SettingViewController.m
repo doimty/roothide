@@ -91,6 +91,7 @@
     [self.tableView registerClass:RHListCell.class forCellReuseIdentifier:@"Cell"];
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
+    [self setContentScrollView:self.tableView forEdge:NSDirectionalRectEdgeTop];
     
     [self setTitle:Localized(@"Settings")];
     

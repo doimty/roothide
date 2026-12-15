@@ -5,6 +5,8 @@
 
 // Read and written only on the main thread, by both refresh and clean.
 static BOOL tableDataBusy = NO;
+static const CGFloat RHVarCleanActionBarHeight = 50.0;
+static const CGFloat RHVarCleanActionBarGap = 8.0;
 
 static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     if (isFolder) return @"folder.fill";
@@ -20,7 +22,6 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 
 @interface RHVarCleanCell : RHListCell
 @property (nonatomic, strong) ZFCheckbox *checkbox;
-@property (nonatomic, strong) UILongPressGestureRecognizer *longPressRecognizer;
 @end
 
 @implementation RHVarCleanCell
@@ -50,7 +51,11 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 @property (nonatomic, strong) RHRingView *heroRing;
 @property (nonatomic, strong) UILabel *heroTitleLabel;
 @property (nonatomic, strong) UILabel *heroSelectedLabel;
-@property (nonatomic, strong) UIButton *heroCleanButton;
+@property (nonatomic, strong) UIButton *cleanActionButton;
+@property (nonatomic, strong) UISelectionFeedbackGenerator *selectionFeedbackGenerator;
+@property (nonatomic) UIEdgeInsets baseTableContentInset;
+@property (nonatomic) UIEdgeInsets baseScrollIndicatorInsets;
+@property (nonatomic) BOOL cleanActionVisible;
 @property (nonatomic) CGFloat heroLayoutWidth;
 @property (nonatomic) BOOL heroHeaderNeedsLayout;
 @end
@@ -75,6 +80,9 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.navigationController.navigationBar.hidden = NO;
+
+    [self setContentScrollView:self.tableView forEdge:NSDirectionalRectEdgeTop];
+
     self.tableView.tableFooterView = [[UIView alloc] init];
     self.clearsSelectionOnViewWillAppear = NO;
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
@@ -88,11 +96,16 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     
     [self setTitle:Localized(@"varClean")];
     
-    UIBarButtonItem *button = [[UIBarButtonItem alloc] initWithTitle:Localized(@"SelectAll") style:UIBarButtonItemStylePlain target:self action:@selector(batchSelect)];
+    UIBarButtonItem *button = [[UIBarButtonItem alloc] initWithTitle:Localized(@"Select All") style:UIBarButtonItemStylePlain target:self action:@selector(batchSelect)];
     self.navigationItem.rightBarButtonItem = button;
     
     self.tableData = [[NSMutableArray alloc] init];
     [self buildHeroHeader];
+    [self buildCleanActionButton];
+    self.selectionFeedbackGenerator = [UISelectionFeedbackGenerator new];
+    self.baseTableContentInset = self.tableView.contentInset;
+    self.baseScrollIndicatorInsets = self.tableView.scrollIndicatorInsets;
+    [self updateSelectionControlsAnimated:NO];
     
     UIRefreshControl *refreshControl = [[UIRefreshControl alloc] init];
     refreshControl.tintColor = [UIColor grayColor];
@@ -145,23 +158,11 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     heroTextStack.axis = UILayoutConstraintAxisVertical;
     heroTextStack.alignment = UIStackViewAlignmentLeading;
     heroTextStack.spacing = 4;
-    self.heroCleanButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    self.heroCleanButton.backgroundColor = RHTheme.accentFillColor;
-    self.heroCleanButton.tintColor = UIColor.whiteColor;
-    self.heroCleanButton.layer.cornerRadius = 14;
-    self.heroCleanButton.layer.cornerCurve = kCACornerCurveContinuous;
-    self.heroCleanButton.titleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
-    self.heroCleanButton.titleLabel.adjustsFontForContentSizeCategory = YES;
-    [self.heroCleanButton setTitle:Localized(@"Clean") forState:UIControlStateNormal];
-    [self.heroCleanButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    [self.heroCleanButton addTarget:self action:@selector(varClean) forControlEvents:UIControlEventTouchUpInside];
-    self.heroCleanButton.translatesAutoresizingMaskIntoConstraints = NO;
     self.heroRing.translatesAutoresizingMaskIntoConstraints = NO;
     self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:self.heroCard];
     [self.heroCard addSubview:self.heroRing];
     [self.heroCard addSubview:heroTextStack];
-    [self.heroCard addSubview:self.heroCleanButton];
     [NSLayoutConstraint activateConstraints:@[
         [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
@@ -171,19 +172,43 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
         [self.heroRing.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:contentInset],
         [self.heroRing.widthAnchor constraintEqualToConstant:64],
         [self.heroRing.heightAnchor constraintEqualToConstant:64],
+        [self.heroRing.bottomAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:-contentInset],
         [heroTextStack.leadingAnchor constraintEqualToAnchor:self.heroRing.trailingAnchor constant:14],
         [heroTextStack.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-contentInset],
         [heroTextStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.heroCard.topAnchor constant:contentInset],
         [heroTextStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.heroCard.bottomAnchor constant:-contentInset],
-        [heroTextStack.centerYAnchor constraintEqualToAnchor:self.heroRing.centerYAnchor],
-        [self.heroCleanButton.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:contentInset],
-        [self.heroCleanButton.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-contentInset],
-        [self.heroCleanButton.topAnchor constraintEqualToAnchor:self.heroRing.bottomAnchor constant:16],
-        [self.heroCleanButton.heightAnchor constraintEqualToConstant:48],
-        [self.heroCleanButton.bottomAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:-contentInset]
+        [heroTextStack.centerYAnchor constraintEqualToAnchor:self.heroRing.centerYAnchor]
     ]];
     self.tableView.tableHeaderView = container;
     [self refreshHero];
+}
+
+- (void)buildCleanActionButton {
+    self.cleanActionButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.cleanActionButton.translatesAutoresizingMaskIntoConstraints = NO;
+    self.cleanActionButton.backgroundColor = RHTheme.accentFillColor;
+    self.cleanActionButton.tintColor = UIColor.whiteColor;
+    self.cleanActionButton.layer.cornerRadius = RHVarCleanActionBarHeight / 2.0;
+    self.cleanActionButton.layer.cornerCurve = kCACornerCurveContinuous;
+    self.cleanActionButton.layer.shadowColor = UIColor.blackColor.CGColor;
+    self.cleanActionButton.layer.shadowOpacity = 0.18;
+    self.cleanActionButton.layer.shadowRadius = 12.0;
+    self.cleanActionButton.layer.shadowOffset = CGSizeMake(0, 4);
+    self.cleanActionButton.titleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
+    self.cleanActionButton.titleLabel.adjustsFontForContentSizeCategory = YES;
+    [self.cleanActionButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [self.cleanActionButton addTarget:self action:@selector(varClean) forControlEvents:UIControlEventTouchUpInside];
+    self.cleanActionButton.alpha = 0.0;
+    self.cleanActionButton.hidden = YES;
+    UIView *overlayHost = self.navigationController ? self.navigationController.view : self.view;
+    [overlayHost addSubview:self.cleanActionButton];
+    UILayoutGuide *safeArea = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.cleanActionButton.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:10],
+        [self.cleanActionButton.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor constant:-10],
+        [self.cleanActionButton.bottomAnchor constraintEqualToAnchor:safeArea.bottomAnchor constant:-RHVarCleanActionBarGap],
+        [self.cleanActionButton.heightAnchor constraintEqualToConstant:RHVarCleanActionBarHeight]
+    ]];
 }
 
 - (NSUInteger)cleanableItemCount {
@@ -206,6 +231,30 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     return count;
 }
 
+- (BOOL)allCleanableItemsSelected {
+    BOOL hasCleanableItems = NO;
+    for (NSDictionary *group in self.tableData) {
+        for (NSDictionary *item in group[@"items"]) {
+            if ([item[@"ignored"] boolValue]) continue;
+            hasCleanableItems = YES;
+            if (![item[@"checked"] boolValue]) return NO;
+        }
+    }
+    return hasCleanableItems;
+}
+
+- (BOOL)groupAtIndexHasAllItemsSelected:(NSInteger)section {
+    if (section < 0 || section >= (NSInteger)self.tableData.count) return NO;
+    NSArray *items = self.tableData[section][@"items"];
+    BOOL hasCleanableItems = NO;
+    for (NSDictionary *item in items) {
+        if ([item[@"ignored"] boolValue]) continue;
+        hasCleanableItems = YES;
+        if (![item[@"checked"] boolValue]) return NO;
+    }
+    return hasCleanableItems;
+}
+
 - (void)refreshHero {
     if (!self.heroRing) return;
     NSUInteger cleanable = [self cleanableItemCount];
@@ -214,14 +263,70 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     self.heroRing.unitLabel.text = Localized(@"items");
     self.heroTitleLabel.text = [NSString stringWithFormat:Localized(@"%lu items cleanable"), (unsigned long)cleanable];
     self.heroSelectedLabel.text = [NSString stringWithFormat:Localized(@"%lu selected"), (unsigned long)selected];
-    self.heroCleanButton.enabled = selected > 0;
-    self.heroCleanButton.alpha = self.heroCleanButton.enabled ? 1.0 : 0.4;
+    [self updateSelectionControlsAnimated:YES];
     self.heroHeaderNeedsLayout = YES;
     [self.view setNeedsLayout];
 }
 
+- (void)updateSelectionControlsAnimated:(BOOL)animated {
+    NSUInteger selected = [self selectedItemCount];
+    self.navigationItem.rightBarButtonItem.title = Localized([self allCleanableItemsSelected] ? @"Deselect All" : @"Select All");
+    if (!self.cleanActionButton) return;
+
+    NSString *title = [NSString stringWithFormat:Localized(@"Clean Selected (%lu)"), (unsigned long)selected];
+    [self.cleanActionButton setTitle:title forState:UIControlStateNormal];
+    BOOL shouldShow = selected > 0;
+    if (shouldShow == self.cleanActionVisible) return;
+
+    self.cleanActionVisible = shouldShow;
+    UIEdgeInsets contentInsets = self.baseTableContentInset;
+    UIEdgeInsets indicatorInsets = self.baseScrollIndicatorInsets;
+    CGFloat actionInset = RHVarCleanActionBarHeight + RHVarCleanActionBarGap;
+    contentInsets.bottom += shouldShow ? actionInset : 0.0;
+    indicatorInsets.bottom += shouldShow ? actionInset : 0.0;
+    void (^updateInsets)(void) = ^{
+        self.tableView.contentInset = contentInsets;
+        self.tableView.scrollIndicatorInsets = indicatorInsets;
+    };
+
+    if (shouldShow) {
+        self.cleanActionButton.hidden = NO;
+        self.cleanActionButton.userInteractionEnabled = YES;
+        self.cleanActionButton.transform = CGAffineTransformMakeTranslation(0, 14);
+        self.cleanActionButton.alpha = 0.0;
+        if (animated) {
+            [UIView animateWithDuration:0.24 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
+                updateInsets();
+                self.cleanActionButton.alpha = 1.0;
+                self.cleanActionButton.transform = CGAffineTransformIdentity;
+            } completion:nil];
+        } else {
+            updateInsets();
+            self.cleanActionButton.alpha = 1.0;
+            self.cleanActionButton.transform = CGAffineTransformIdentity;
+        }
+    } else {
+        self.cleanActionButton.userInteractionEnabled = NO;
+        if (animated) {
+            [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseIn animations:^{
+                updateInsets();
+                self.cleanActionButton.alpha = 0.0;
+                self.cleanActionButton.transform = CGAffineTransformMakeTranslation(0, 14);
+            } completion:^(BOOL finished) {
+                if (!self.cleanActionVisible) self.cleanActionButton.hidden = YES;
+            }];
+        } else {
+            updateInsets();
+            self.cleanActionButton.alpha = 0.0;
+            self.cleanActionButton.transform = CGAffineTransformMakeTranslation(0, 14);
+            self.cleanActionButton.hidden = YES;
+        }
+    }
+}
+
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    if (self.cleanActionButton.superview) [self.cleanActionButton.superview bringSubviewToFront:self.cleanActionButton];
     UIView *header = self.tableView.tableHeaderView;
     if (!header) return;
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
@@ -248,24 +353,30 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 }
 
 - (void)batchSelect {
-    if(tableDataBusy) return;
-    int selected = 0;
-    for(NSDictionary* group in self.tableData) {
-        for(NSMutableDictionary* item in group[@"items"]) {
-            if(![item[@"checked"] boolValue] && ![item[@"ignored"] boolValue]) {
-                item[@"checked"] = @YES;
-                selected++;
-            }
-        }
-    }
-    if(selected==0) for(NSDictionary* group in self.tableData) {
-        for(NSMutableDictionary* item in group[@"items"]) {
-            if([item[@"checked"] boolValue]) {
-                item[@"checked"] = @NO;
-            }
+    if (tableDataBusy) return;
+    BOOL deselect = [self allCleanableItemsSelected];
+    for (NSDictionary *group in self.tableData) {
+        for (NSMutableDictionary *item in group[@"items"]) {
+            if ([item[@"ignored"] boolValue]) continue;
+            item[@"checked"] = @(!deselect);
         }
     }
     [self.tableView reloadData];
+    [self refreshHero];
+}
+
+- (void)groupSelectButtonTapped:(UIButton *)sender {
+    if (tableDataBusy) return;
+    NSInteger section = sender.tag;
+    if (section < 0 || section >= (NSInteger)self.tableData.count) return;
+
+    NSMutableArray *items = self.tableData[section][@"items"];
+    BOOL deselect = [self groupAtIndexHasAllItemsSelected:section];
+    for (NSMutableDictionary *item in items) {
+        if ([item[@"ignored"] boolValue]) continue;
+        item[@"checked"] = @(!deselect);
+    }
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:section] withRowAnimation:UITableViewRowAnimationNone];
     [self refreshHero];
 }
 
@@ -578,7 +689,30 @@ NSArray* GetDirectoryContents(NSString* path)
     return NO;
 }
 
-- (void)varClean
+- (void)varClean {
+    if (tableDataBusy) return;
+    NSUInteger selected = [self selectedItemCount];
+    if (selected == 0) return;
+
+    NSString *title = [NSString stringWithFormat:Localized(@"Clean %lu items?"), (unsigned long)selected];
+    UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:title
+                                                                           message:Localized(@"Selected files and folders will be deleted. This cannot be undone.")
+                                                                    preferredStyle:UIAlertControllerStyleActionSheet];
+    [confirmation addAction:[UIAlertAction actionWithTitle:Localized(@"Clean") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+        if (tableDataBusy || [self selectedItemCount] == 0) return;
+        [self performClean];
+    }]];
+    [confirmation addAction:[UIAlertAction actionWithTitle:Localized(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    UIPopoverPresentationController *popover = confirmation.popoverPresentationController;
+    if (popover) {
+        popover.sourceView = self.cleanActionButton;
+        popover.sourceRect = self.cleanActionButton.bounds;
+        popover.permittedArrowDirections = UIPopoverArrowDirectionDown;
+    }
+    [self presentViewController:confirmation animated:YES completion:nil];
+}
+
+- (void)performClean
 {
     if(tableDataBusy) return;
 
@@ -692,17 +826,29 @@ NSArray* GetDirectoryContents(NSString* path)
     label.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
     label.textColor = [groupData[@"error"] boolValue] ? RHTheme.dangerColor : RHTheme.secondaryTextColor;
     label.textAlignment = NSTextAlignmentLeft;
+    label.lineBreakMode = NSLineBreakByTruncatingTail;
+    UIButton *selectionButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    selectionButton.translatesAutoresizingMaskIntoConstraints = NO;
+    selectionButton.tag = section;
+    selectionButton.titleLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
+    selectionButton.titleLabel.adjustsFontForContentSizeCategory = YES;
+    [selectionButton setTitle:Localized([self groupAtIndexHasAllItemsSelected:section] ? @"Deselect All" : @"Select All") forState:UIControlStateNormal];
+    [selectionButton addTarget:self action:@selector(groupSelectButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
     [container addSubview:label];
+    [container addSubview:selectionButton];
     [NSLayoutConstraint activateConstraints:@[
         [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
-        [label.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [label.trailingAnchor constraintLessThanOrEqualToAnchor:selectionButton.leadingAnchor constant:-8],
         [label.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
-        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6]
+        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6],
+        [selectionButton.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [selectionButton.centerYAnchor constraintEqualToAnchor:label.centerYAnchor],
+        [selectionButton.heightAnchor constraintGreaterThanOrEqualToConstant:28]
     ]];
     return container;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 32; }
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 36; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     RHVarCleanCell *cell = (RHVarCleanCell *)[tableView dequeueReusableCellWithIdentifier:@"Cell" forIndexPath:indexPath];
@@ -725,12 +871,6 @@ NSArray* GetDirectoryContents(NSString* path)
     checkbox.lineColor = RHTheme.accentFillColor;
     [checkbox setNeedsLayout];
     [cell setTrailingAccessoryView:checkbox width:24];
-
-    if (!cell.longPressRecognizer) {
-        cell.longPressRecognizer = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(cellLongPress:)];
-        cell.longPressRecognizer.minimumPressDuration = 1;
-        [cell.contentView addGestureRecognizer:cell.longPressRecognizer];
-    }
     
     return cell;
 }
@@ -739,44 +879,94 @@ NSArray* GetDirectoryContents(NSString* path)
     if ([cell isKindOfClass:RHGroupedCell.class]) [(RHGroupedCell *)cell rh_applyPositionInTableView:tableView indexPath:indexPath];
 }
 
-- (void)cellLongPress:(UIGestureRecognizer *)recognizer
-{
-    if (recognizer.state == UIGestureRecognizerStateBegan)
-    {
-        UIView *view = recognizer.view;
-        while (view && ![view isKindOfClass:UITableViewCell.class]) view = view.superview;
-        NSIndexPath *indexPath = view ? [self.tableView indexPathForCell:(UITableViewCell *)view] : nil;
-        if (!indexPath) return;
-        
-        NSDictionary *groupData = self.tableData[indexPath.section];
-        NSArray *items = groupData[@"items"];
-        NSMutableDictionary *item = items[indexPath.row];
-        NSLog(@"open item %@", item);
-        NSURL* url = [NSURL URLWithString:[@"filza://view" stringByAppendingString:
-                                           [item[@"path"] stringByAddingPercentEscapesUsingEncoding:NSUTF8StringEncoding]] ];
-        
-        NSLog(@"open url %@", url);
-        [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
-        UIPasteboard.generalPasteboard.string = item[@"path"];
+- (NSIndexPath *)indexPathForItemPath:(NSString *)path {
+    for (NSInteger section = 0; section < (NSInteger)self.tableData.count; section++) {
+        NSArray *items = self.tableData[section][@"items"];
+        for (NSInteger row = 0; row < (NSInteger)items.count; row++) {
+            if ([items[row][@"path"] isEqualToString:path]) {
+                return [NSIndexPath indexPathForRow:row inSection:section];
+            }
+        }
     }
+    return nil;
+}
+
+- (void)openPathInFilza:(NSString *)path {
+    if (tableDataBusy || path.length == 0) return;
+    NSString *encodedPath = [path stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
+    NSURL *url = [NSURL URLWithString:[@"filza://view" stringByAppendingString:encodedPath]];
+    [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
+}
+
+- (void)toggleSelectionForItemPath:(NSString *)path {
+    if (tableDataBusy) return;
+    NSIndexPath *indexPath = [self indexPathForItemPath:path];
+    if (!indexPath) return;
+    NSMutableDictionary *item = self.tableData[indexPath.section][@"items"][indexPath.row];
+    item[@"checked"] = @(![item[@"checked"] boolValue]);
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:indexPath.section] withRowAnimation:UITableViewRowAnimationNone];
+    [self refreshHero];
+}
+
+- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
+contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath
+                                    point:(CGPoint)point {
+    if (tableDataBusy || indexPath.section >= self.tableData.count) return nil;
+    NSArray *items = self.tableData[indexPath.section][@"items"];
+    if (indexPath.row >= items.count) return nil;
+    NSDictionary *item = items[indexPath.row];
+    NSString *path = [item[@"path"] copy];
+    BOOL checked = [item[@"checked"] boolValue];
+
+    return [UIContextMenuConfiguration configurationWithIdentifier:path previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+        if (tableDataBusy) return nil;
+        UIAction *openAction = [UIAction actionWithTitle:Localized(@"Open in Filza") image:[UIImage systemImageNamed:@"folder"] identifier:nil handler:^(__kindof UIAction *action) {
+            if (tableDataBusy) return;
+            [self openPathInFilza:path];
+        }];
+        UIAction *copyAction = [UIAction actionWithTitle:Localized(@"Copy Path") image:[UIImage systemImageNamed:@"doc.on.doc"] identifier:nil handler:^(__kindof UIAction *action) {
+            if (tableDataBusy) return;
+            UIPasteboard.generalPasteboard.string = path;
+        }];
+        UIAction *selectionAction = [UIAction actionWithTitle:Localized(checked ? @"Deselect" : @"Select")
+                                                        image:[UIImage systemImageNamed:@"checkmark.circle"]
+                                                   identifier:nil
+                                                      handler:^(__kindof UIAction *action) {
+            if (tableDataBusy) return;
+            [self toggleSelectionForItemPath:path];
+        }];
+        return [UIMenu menuWithTitle:@"" children:@[openAction, copyAction, selectionAction]];
+    }];
+}
+
+- (UITargetedPreview *)tableView:(UITableView *)tableView
+previewForHighlightingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration {
+    if (tableDataBusy || ![configuration.identifier isKindOfClass:NSString.class]) return nil;
+    NSIndexPath *indexPath = [self indexPathForItemPath:(NSString *)configuration.identifier];
+    UITableViewCell *cell = indexPath ? [tableView cellForRowAtIndexPath:indexPath] : nil;
+    if (!cell) return nil;
+    UIPreviewParameters *parameters = [UIPreviewParameters new];
+    parameters.backgroundColor = UIColor.clearColor;
+    parameters.visiblePath = [UIBezierPath bezierPathWithRoundedRect:cell.bounds cornerRadius:16.0];
+    return [[UITargetedPreview alloc] initWithView:cell parameters:parameters];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];//
     if(tableDataBusy) return;
-    
+    if (indexPath.section >= self.tableData.count) return;
+    NSArray *items = self.tableData[indexPath.section][@"items"];
+    if (indexPath.row >= items.count) return;
+    NSMutableDictionary *item = items[indexPath.row];
+
     RHVarCleanCell *cell = (RHVarCleanCell *)[tableView cellForRowAtIndexPath:indexPath];
     ZFCheckbox *checkbox = cell.checkbox;
-    
-    BOOL newstate = !checkbox.selected;
-    
+    BOOL newstate = ![item[@"checked"] boolValue];
     [checkbox setSelected:newstate animated:YES];
-    
-    NSDictionary *groupData = self.tableData[indexPath.section];
-    NSArray *items = groupData[@"items"];
-    NSMutableDictionary *item = items[indexPath.row];
     item[@"checked"] = @(newstate);
     NSLog(@"select=%@", item);
+    [self.selectionFeedbackGenerator selectionChanged];
+    [self.selectionFeedbackGenerator prepare];
     [self refreshHero];
 }
 @end

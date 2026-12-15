@@ -61,3 +61,14 @@
 "Version %@" = "Version %@";
 "Jailbreak Trace Detection" = "Jailbreak Trace Detection";
 "Results show at the top of the Blacklist page" = "Results show at the top of the Blacklist page";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "Clean Selected (%lu)";
+"Clean %lu items?" = "Clean %lu items?";
+"Selected files and folders will be deleted. This cannot be undone." = "Selected files and folders will be deleted. This cannot be undone.";
+"Deselect All" = "Deselect All";
+"Open in Filza" = "Open in Filza";
+"Copy Path" = "Copy Path";
+"Select" = "Select";
+"Deselect" = "Deselect";
+"Select All" = "Select All";

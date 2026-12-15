@@ -49,3 +49,14 @@
 "Failed to remove app group container:\n%@" = "Impossible de vider le conteneur du groupe d’apps :\n%@";
 "Failed to remove app data container:\n%@" = "Impossible de vider le conteneur de données de l’app :\n%@";
 "Failed to remove app plugin container:\n%@" = "Impossible de vider le conteneur de l’extension de l’app :\n%@";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "Nettoyer la sélection (%lu)";
+"Clean %lu items?" = "Nettoyer %lu éléments ?";
+"Selected files and folders will be deleted. This cannot be undone." = "Les fichiers et dossiers sélectionnés seront supprimés. Cette action est irréversible.";
+"Select All" = "Tout sélectionner";
+"Deselect All" = "Tout désélectionner";
+"Open in Filza" = "Ouvrir dans Filza";
+"Copy Path" = "Copier le chemin";
+"Select" = "Sélectionner";
+"Deselect" = "Désélectionner";

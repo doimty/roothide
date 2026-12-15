@@ -49,3 +49,14 @@
 "Failed to remove app group container:\n%@" = "アプリグループのコンテナを消去できませんでした:\n%@";
 "Failed to remove app data container:\n%@" = "アプリのデータコンテナを消去できませんでした:\n%@";
 "Failed to remove app plugin container:\n%@" = "アプリ拡張機能のコンテナを消去できませんでした:\n%@";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "選択項目を削除（%lu）";
+"Clean %lu items?" = "%lu 項目を削除しますか？";
+"Selected files and folders will be deleted. This cannot be undone." = "選択したファイルとフォルダを削除します。この操作は取り消せません。";
+"Select All" = "すべて選択";
+"Deselect All" = "すべて選択解除";
+"Open in Filza" = "Filza で開く";
+"Copy Path" = "パスをコピー";
+"Select" = "選択";
+"Deselect" = "選択解除";

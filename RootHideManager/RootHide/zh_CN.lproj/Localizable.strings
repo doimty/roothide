@@ -61,3 +61,14 @@
 "Version %@" = "版本 %@";
 "Jailbreak Trace Detection" = "越狱痕迹检测";
 "Results show at the top of the Blacklist page" = "结果显示在黑名单页顶部";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "清理所选（%lu）";
+"Clean %lu items?" = "清理 %lu 项？";
+"Selected files and folders will be deleted. This cannot be undone." = "将删除所选文件和文件夹，无法撤销。";
+"Select All" = "全选";
+"Deselect All" = "取消全选";
+"Open in Filza" = "在 Filza 中打开";
+"Copy Path" = "复制路径";
+"Select" = "选中";
+"Deselect" = "取消选中";

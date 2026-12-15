@@ -49,3 +49,14 @@
 "Failed to remove app group container:\n%@" = "Không thể xóa dữ liệu trong vùng chứa nhóm ứng dụng:\n%@";
 "Failed to remove app data container:\n%@" = "Không thể xóa dữ liệu trong vùng chứa dữ liệu ứng dụng:\n%@";
 "Failed to remove app plugin container:\n%@" = "Không thể xóa dữ liệu trong vùng chứa tiện ích mở rộng ứng dụng:\n%@";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "Dọn mục đã chọn (%lu)";
+"Clean %lu items?" = "Dọn %lu mục?";
+"Selected files and folders will be deleted. This cannot be undone." = "Các tệp và thư mục đã chọn sẽ bị xóa và không thể hoàn tác.";
+"Select All" = "Chọn tất cả";
+"Deselect All" = "Bỏ chọn tất cả";
+"Open in Filza" = "Mở bằng Filza";
+"Copy Path" = "Sao chép đường dẫn";
+"Select" = "Chọn";
+"Deselect" = "Bỏ chọn";

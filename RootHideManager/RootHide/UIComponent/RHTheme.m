@@ -103,7 +103,9 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 
     UINavigationBarAppearance *navigation = [UINavigationBarAppearance new];
     [navigation configureWithDefaultBackground];
-    navigation.backgroundColor = self.cardColor;
+    navigation.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial];
+    navigation.backgroundColor = [self.cardColor colorWithAlphaComponent:0.6];
+    navigation.shadowColor = self.separatorColor;
     navigation.titleTextAttributes = @{NSForegroundColorAttributeName: self.textColor};
     navigation.largeTitleTextAttributes = @{NSForegroundColorAttributeName: self.textColor, NSFontAttributeName: [self fontOfSize:34 weight:UIFontWeightBold textStyle:UIFontTextStyleLargeTitle]};
     UINavigationBarAppearance *scrollEdge = [UINavigationBarAppearance new];
@@ -1034,6 +1036,35 @@ static const CGFloat RHLiquidDockOverlap = 8;
             controller.additionalSafeAreaInsets = updated;
         }
     }
+    [self registerSelectedContentScrollView];
+}
+
+- (UIScrollView *)firstScrollViewInView:(UIView *)view {
+    if ([view isKindOfClass:UIScrollView.class]) return (UIScrollView *)view;
+    for (UIView *subview in view.subviews) {
+        UIScrollView *scrollView = [self firstScrollViewInView:subview];
+        if (scrollView) return scrollView;
+    }
+    return nil;
+}
+
+- (void)registerSelectedContentScrollView {
+    UIViewController *selectedController = self.selectedViewController;
+    UIViewController *contentController = [selectedController isKindOfClass:UINavigationController.class]
+        ? ((UINavigationController *)selectedController).topViewController
+        : selectedController;
+    if (!contentController.isViewLoaded) return;
+
+    UIScrollView *scrollView = [contentController isKindOfClass:UITableViewController.class]
+        ? ((UITableViewController *)contentController).tableView
+        : [self firstScrollViewInView:contentController.view];
+    if (!scrollView) return;
+
+    [contentController setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
+    if (selectedController != contentController) {
+        [selectedController setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
+    }
+    [self setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
 }
 
 - (void)setSelectedIndex:(NSUInteger)selectedIndex {
@@ -1087,6 +1118,7 @@ static const CGFloat RHLiquidDockOverlap = 8;
 - (void)tabBarController:(UITabBarController *)tabBarController didSelectViewController:(UIViewController *)viewController {
     NSUInteger index = [self.viewControllers indexOfObjectIdenticalTo:viewController];
     if (index != NSNotFound) [self.liquidDock selectIndex:index animated:YES];
+    [self registerSelectedContentScrollView];
 }
 
 @end

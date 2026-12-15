@@ -49,3 +49,14 @@
 "Failed to remove app group container:\n%@" = "Impossibile svuotare il contenitore del gruppo di app:\n%@";
 "Failed to remove app data container:\n%@" = "Impossibile svuotare il contenitore dei dati dell’app:\n%@";
 "Failed to remove app plugin container:\n%@" = "Impossibile svuotare il contenitore dell’estensione dell’app:\n%@";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "Pulisci selezionati (%lu)";
+"Clean %lu items?" = "Pulire %lu elementi?";
+"Selected files and folders will be deleted. This cannot be undone." = "I file e le cartelle selezionati verranno eliminati. L’operazione non può essere annullata.";
+"Select All" = "Seleziona tutto";
+"Deselect All" = "Deseleziona tutto";
+"Open in Filza" = "Apri in Filza";
+"Copy Path" = "Copia percorso";
+"Select" = "Seleziona";
+"Deselect" = "Deseleziona";

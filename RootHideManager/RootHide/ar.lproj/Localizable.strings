@@ -48,3 +48,14 @@
 "Failed to remove app group container:\n%@" = "تعذر مسح حاوية مجموعة التطبيقات:\n%@";
 "Failed to remove app data container:\n%@" = "تعذر مسح حاوية بيانات التطبيق:\n%@";
 "Failed to remove app plugin container:\n%@" = "تعذر مسح حاوية امتداد التطبيق:\n%@";
+
+/* varClean selection actions */
+"Clean Selected (%lu)" = "تنظيف المحدد (%lu)";
+"Clean %lu items?" = "تنظيف %lu عناصر؟";
+"Selected files and folders will be deleted. This cannot be undone." = "سيتم حذف الملفات والمجلدات المحددة، ولا يمكن التراجع عن ذلك.";
+"Select All" = "تحديد الكل";
+"Deselect All" = "إلغاء تحديد الكل";
+"Open in Filza" = "فتح في Filza";
+"Copy Path" = "نسخ المسار";
+"Select" = "تحديد";
+"Deselect" = "إلغاء التحديد";
