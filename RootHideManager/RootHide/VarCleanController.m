@@ -202,7 +202,7 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     self.cleanActionButton.hidden = YES;
     UIView *overlayHost = self.navigationController ? self.navigationController.view : self.view;
     [overlayHost addSubview:self.cleanActionButton];
-    UILayoutGuide *safeArea = self.view.safeAreaLayoutGuide;
+    UILayoutGuide *safeArea = overlayHost.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
         [self.cleanActionButton.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:10],
         [self.cleanActionButton.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor constant:-10],
@@ -404,8 +404,14 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     [self startRefresh:YES];
 }
 
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    self.cleanActionButton.hidden = YES;
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    self.cleanActionButton.hidden = !self.cleanActionVisible;
     if(tableDataBusy) return;
     [self.tableView.refreshControl beginRefreshing];
     [self.tableView.refreshControl endRefreshing];
