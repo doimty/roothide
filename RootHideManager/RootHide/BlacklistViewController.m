@@ -58,8 +58,7 @@ bool isRemovableBundlePath(const char* path);
 @end
 
 @interface BlacklistViewController () <UIGestureRecognizerDelegate> {
-    UISearchBar *floatingSearchBar;
-    UIView *floatingSearchCapsule;
+    UISearchController *searchController;
     NSArray *applications;
     NSArray *appsArray;
     
@@ -333,7 +332,7 @@ bool isRemovableBundlePath(const char* path);
 }
 
 -(void)reloadSearch {
-    NSString* searchText = floatingSearchBar.text;
+    NSString* searchText = searchController.searchBar.text;
     if(searchText.length == 0) {
         isFiltered = false;
     } else {
@@ -387,7 +386,14 @@ bool isRemovableBundlePath(const char* path);
     
     isFiltered = false;
     
-    [self buildFloatingSearch];
+    searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    searchController.searchBar.delegate = self;
+    searchController.searchBar.placeholder = Localized(@"name or identifier");
+    searchController.obscuresBackgroundDuringPresentation = NO;
+    searchController.searchBar.tintColor = RHTheme.accentColor;
+    searchController.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleBottomMargin;
+    self.navigationItem.searchController = searchController;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
     
     UIRefreshControl *refreshControl = [[UIRefreshControl alloc] init];
     refreshControl.tintColor = RHTheme.secondaryTextColor;
@@ -436,84 +442,8 @@ bool isRemovableBundlePath(const char* path);
     [self startRefresh:NO];
 }
 
-// TrollFools/CocoaTop-style floating capsule search: 48pt, thick blur, hairline, soft shadow,
-// sits above the dock and rises with the keyboard.
-- (void)buildFloatingSearch {
-    const CGFloat height = 48;
-    UIView *host = self.navigationController ? self.navigationController.view : self.view;
-
-    UIView *capsule = [UIView new];
-    capsule.translatesAutoresizingMaskIntoConstraints = NO;
-    capsule.layer.shadowColor = UIColor.blackColor.CGColor;
-    capsule.layer.shadowOpacity = 0.12;
-    capsule.layer.shadowRadius = 14;
-    capsule.layer.shadowOffset = CGSizeMake(0, 4);
-
-    UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterial]];
-    blur.translatesAutoresizingMaskIntoConstraints = NO;
-    blur.layer.cornerRadius = height / 2;
-    blur.layer.cornerCurve = kCACornerCurveContinuous;
-    blur.layer.masksToBounds = YES;
-    blur.layer.borderWidth = 1.0 / UIScreen.mainScreen.scale;
-    blur.layer.borderColor = [UIColor.separatorColor colorWithAlphaComponent:0.25].CGColor;
-    [capsule addSubview:blur];
-
-    UISearchBar *bar = [UISearchBar new];
-    bar.translatesAutoresizingMaskIntoConstraints = NO;
-    bar.searchBarStyle = UISearchBarStyleMinimal;
-    bar.backgroundImage = [UIImage new];
-    bar.delegate = self;
-    bar.placeholder = Localized(@"name or identifier");
-    bar.tintColor = RHTheme.accentColor;
-    bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
-    bar.autocorrectionType = UITextAutocorrectionTypeNo;
-    bar.searchTextField.backgroundColor = UIColor.clearColor;
-    bar.searchTextField.borderStyle = UITextBorderStyleNone;
-    bar.searchTextField.font = [RHTheme fontOfSize:16 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
-    bar.searchTextField.clearButtonMode = UITextFieldViewModeWhileEditing;
-    [blur.contentView addSubview:bar];
-
-    [host addSubview:capsule];
-    UILayoutGuide *safe = host.safeAreaLayoutGuide;
-    NSLayoutConstraint *rest = [capsule.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8];
-    rest.priority = UILayoutPriorityDefaultLow;
-    [NSLayoutConstraint activateConstraints:@[
-        [capsule.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
-        [capsule.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
-        [capsule.heightAnchor constraintEqualToConstant:height],
-        [capsule.bottomAnchor constraintLessThanOrEqualToAnchor:safe.bottomAnchor constant:-8],
-        [capsule.bottomAnchor constraintLessThanOrEqualToAnchor:host.keyboardLayoutGuide.topAnchor constant:-8],
-        rest,
-        [blur.leadingAnchor constraintEqualToAnchor:capsule.leadingAnchor],
-        [blur.trailingAnchor constraintEqualToAnchor:capsule.trailingAnchor],
-        [blur.topAnchor constraintEqualToAnchor:capsule.topAnchor],
-        [blur.bottomAnchor constraintEqualToAnchor:capsule.bottomAnchor],
-        [bar.leadingAnchor constraintEqualToAnchor:blur.contentView.leadingAnchor constant:6],
-        [bar.trailingAnchor constraintEqualToAnchor:blur.contentView.trailingAnchor constant:-6],
-        [bar.centerYAnchor constraintEqualToAnchor:blur.contentView.centerYAnchor],
-    ]];
-    floatingSearchCapsule = capsule;
-    floatingSearchBar = bar;
-
-    UIEdgeInsets inset = self.tableView.contentInset;
-    inset.bottom += height + 16;
-    self.tableView.contentInset = inset;
-    UIEdgeInsets indicator = self.tableView.verticalScrollIndicatorInsets;
-    indicator.bottom += height + 16;
-    self.tableView.verticalScrollIndicatorInsets = indicator;
-    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
-}
-
-- (void)viewWillDisappear:(BOOL)animated {
-    [super viewWillDisappear:animated];
-    [floatingSearchBar resignFirstResponder];
-    floatingSearchCapsule.hidden = YES;
-}
-
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    floatingSearchCapsule.hidden = NO;
-    if (floatingSearchCapsule.superview) [floatingSearchCapsule.superview bringSubviewToFront:floatingSearchCapsule];
     if ([self refreshAppConfiguration]) {
         self->appsArray = [self sortAppList:YES];
         [self reloadSearch];
