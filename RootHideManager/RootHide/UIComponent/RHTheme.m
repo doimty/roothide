@@ -22,6 +22,61 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 + (CGFloat)cardCornerRadius { return 26.0; }
 + (CGFloat)cardContentInset { return 16.0; }
 + (CGFloat)insetGroupedHorizontalInset { return 18.0; }
++ (CGFloat)rowTextInset { return 62.0; }
+
++ (void)applyPageLayoutToTableView:(UITableView *)tableView controller:(UIViewController *)controller {
+    CGFloat margin = self.insetGroupedHorizontalInset;
+    tableView.preservesSuperviewLayoutMargins = NO;
+    tableView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, margin, 0, margin);
+    tableView.cellLayoutMarginsFollowReadableWidth = NO;
+    tableView.sectionHeaderTopPadding = 0;
+    tableView.sectionHeaderHeight = UITableViewAutomaticDimension;
+    tableView.estimatedSectionHeaderHeight = 44;
+    tableView.sectionFooterHeight = 0.01;
+    tableView.estimatedSectionFooterHeight = 0;
+    tableView.rowHeight = UITableViewAutomaticDimension;
+    tableView.estimatedRowHeight = 60;
+    tableView.separatorColor = self.separatorColor;
+    tableView.separatorInset = UIEdgeInsetsMake(0, self.rowTextInset, 0, 16);
+    UINavigationBar *bar = controller.navigationController.navigationBar;
+    if (bar) {
+        bar.preservesSuperviewLayoutMargins = NO;
+        bar.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, margin, 0, margin);
+    }
+}
+
++ (UIView *)sectionHeaderWithTitle:(NSString *)title color:(UIColor *)color accessory:(UIView *)accessory {
+    UIView *container = [UIView new];
+    UILabel *label = [UILabel new];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    label.text = title;
+    label.font = [self fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleFootnote];
+    label.textColor = color ?: self.secondaryTextColor;
+    label.adjustsFontForContentSizeCategory = YES;
+    label.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    [label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [container addSubview:label];
+    CGFloat inset = self.insetGroupedHorizontalInset + 4;
+    NSMutableArray *constraints = [NSMutableArray arrayWithArray:@[
+        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:inset],
+        [label.topAnchor constraintEqualToAnchor:container.topAnchor constant:16],
+        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-7]
+    ]];
+    if (accessory) {
+        accessory.translatesAutoresizingMaskIntoConstraints = NO;
+        [accessory setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [container addSubview:accessory];
+        [constraints addObjectsFromArray:@[
+            [accessory.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-inset],
+            [accessory.centerYAnchor constraintEqualToAnchor:label.centerYAnchor],
+            [label.trailingAnchor constraintLessThanOrEqualToAnchor:accessory.leadingAnchor constant:-12]
+        ]];
+    } else {
+        [constraints addObject:[label.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-inset]];
+    }
+    [NSLayoutConstraint activateConstraints:constraints];
+    return container;
+}
 + (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x131619 : 0xF0F2F7); }); }
 + (UIColor *)cardColor { return RHColor(^UIColor *(UITraitCollection *t) { if (UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled()) return [UIColor.secondarySystemGroupedBackgroundColor resolvedColorWithTraitCollection:t]; return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.05 : 0.28]; }); }
 + (UIColor *)textColor { return UIColor.labelColor; }
@@ -335,6 +390,9 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @property (nonatomic, strong) NSLayoutConstraint *minimumHeightConstraint;
 @property (nonatomic, strong) UIView *cachedAccessoryView;
 @property (nonatomic, strong) NSArray<NSLayoutConstraint *> *accessoryConstraints;
+@property (nonatomic, strong) NSLayoutConstraint *iconLeadingConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *iconWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *iconHeightConstraint;
 @end
 
 @interface RHGroupedCell ()
@@ -445,10 +503,14 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
         _primaryLabel = [UILabel new];
         _primaryLabel.translatesAutoresizingMaskIntoConstraints = NO;
         _primaryLabel.numberOfLines = 1;
+        _primaryLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
+        _primaryLabel.textColor = RHTheme.textColor;
         _primaryLabel.adjustsFontForContentSizeCategory = YES;
 
         _secondaryLabel = [UILabel new];
         _secondaryLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        _secondaryLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleFootnote];
+        _secondaryLabel.textColor = RHTheme.secondaryTextColor;
         _secondaryLabel.numberOfLines = 0;
         _secondaryLabel.adjustsFontForContentSizeCategory = YES;
 
@@ -470,22 +532,25 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 
         _textTrailingToAccessory = [_textStack.trailingAnchor constraintEqualToAnchor:_accessoryContainer.leadingAnchor constant:-12];
         _textTrailingToContent = [_textStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16];
-        _minimumHeightConstraint = [self.contentView.heightAnchor constraintGreaterThanOrEqualToConstant:56];
+        _minimumHeightConstraint = [self.contentView.heightAnchor constraintGreaterThanOrEqualToConstant:52];
+        _iconLeadingConstraint = [_leadingIconView.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16];
+        _iconWidthConstraint = [_leadingIconView.widthAnchor constraintEqualToConstant:30];
+        _iconHeightConstraint = [_leadingIconView.heightAnchor constraintEqualToConstant:30];
 
         [NSLayoutConstraint activateConstraints:@[
-            [_leadingIconView.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
-            [_leadingIconView.widthAnchor constraintEqualToConstant:32],
-            [_leadingIconView.heightAnchor constraintEqualToConstant:32],
+            _iconLeadingConstraint,
+            _iconWidthConstraint,
+            _iconHeightConstraint,
             [_leadingIconView.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
-            [_leadingIconView.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:12],
-            [_leadingIconView.bottomAnchor constraintLessThanOrEqualToAnchor:self.contentView.bottomAnchor constant:-12],
-            [_textStack.leadingAnchor constraintEqualToAnchor:_leadingIconView.trailingAnchor constant:14],
+            [_leadingIconView.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:8],
+            [_leadingIconView.bottomAnchor constraintLessThanOrEqualToAnchor:self.contentView.bottomAnchor constant:-8],
+            [_textStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:RHTheme.rowTextInset],
             [_textStack.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
-            [_textStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:12],
-            [_textStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.contentView.bottomAnchor constant:-12],
+            [_textStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:10],
+            [_textStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.contentView.bottomAnchor constant:-10],
             [_accessoryContainer.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
             [_accessoryContainer.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
-            [_accessoryContainer.heightAnchor constraintEqualToConstant:32],
+            [_accessoryContainer.heightAnchor constraintEqualToConstant:44],
             _accessoryWidthConstraint,
             _minimumHeightConstraint,
             _textTrailingToContent
@@ -529,6 +594,14 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     }
 }
 
+- (void)setLeadingIconSize:(CGFloat)size leading:(CGFloat)leading cornerRadius:(CGFloat)cornerRadius {
+    if (self.iconWidthConstraint.constant != size) self.iconWidthConstraint.constant = size;
+    if (self.iconHeightConstraint.constant != size) self.iconHeightConstraint.constant = size;
+    if (self.iconLeadingConstraint.constant != leading) self.iconLeadingConstraint.constant = leading;
+    self.leadingIconView.layer.cornerRadius = cornerRadius;
+    self.leadingIconView.layer.cornerCurve = kCACornerCurveContinuous;
+}
+
 - (void)setMinimumContentHeight:(CGFloat)height {
     CGFloat minimumHeight = MAX(height, 0);
     if (self.minimumHeightConstraint.constant != minimumHeight) self.minimumHeightConstraint.constant = minimumHeight;
@@ -542,7 +615,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.secondaryLabel.text = nil;
     self.secondaryLabel.hidden = NO;
     [self setTrailingAccessoryView:nil width:0];
-    [self setMinimumContentHeight:56];
+    [self setMinimumContentHeight:52];
     self.primaryLabel.textColor = RHTheme.textColor;
     self.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
 }

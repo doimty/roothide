@@ -75,3 +75,6 @@
 
 "Copied" = "已复制";
 "Copy Link" = "复制链接";
+"Copy Bundle ID" = "复制 Bundle ID";
+"Clear data of %@?" = "清除「%@」的数据？";
+"The app's documents, caches and settings will be deleted. This cannot be undone." = "该应用的文稿、缓存和设置都会被删除，无法撤销。";

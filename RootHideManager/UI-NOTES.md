@@ -23,6 +23,15 @@ ObjC + UIKit，部署目标 iOS 15.0（设备 iOS 15.1.1 arm64e）。不用 Swif
 - 降低透明度 / 增强对比度：全部改 secondarySystemGroupedBackground 实底 + label 0.30 描边。
 - iOS 26 起 floating / elevated 运行时取 UIGlassEffect（NSClassFromString，旧 SDK 照编）；card / light 不套系统玻璃。
 
+## 间距与对齐（2027-01-01 重新测量，数值集中在 RHTheme）
+- 页面左右 18：表格 directionalLayoutMargins、导航栏大标题和搜索栏、hero 卡、底部「清理所选」按钮都对齐 18（`+applyPageLayoutToTableView:controller:`）。
+- 文字对齐线 62（`rowTextInset`）：所有行标题/副标题左缘距卡片左缘 62，分隔线也从 62 开始、右缩进 16。
+  - 黑名单 App 图标 40×40 r10，左 12 + 间距 10；设置/var 清理瓦片 30×30 r≈8，左 16 + 间距 16；越狱痕迹卡瓦片同 30 + 16。
+- 行：单行最小 52，带副标题最小 60，文字上下 ≥10，标题 17 常规，副标题 13 secondary（单行、中间截断）；右侧附件区 44 高、距右 16，开关宽 51。
+- 分组标题：footnote 13 semibold secondary，左右 22（卡片 18 + 4），上 16（块间距）、距卡片 7；右侧附件（全选/取消全选）footnote 主题色，点按区 ≥44。
+- hero 卡：距标题 12、内边距 16，图标/进度环 60，图标 r18，与文字间距 14，标题 22 bold；下面直接接分组标题的 16。
+- 分组 footer 高度压到 0，块间距只由分组标题的 16 决定。
+
 ## 组件
 - 分组 cell（RHGroupedCell）：卡片圆角 26 continuous，组首尾圆角、中间直角，每个 cell 自画描边段拼成整组的 0.6pt 描边；按压态预混色（浅 白0.763@0.338 / 深 白@0.183 ≈ card 上叠 primary 0.08/0.14）。
 - 行图标：App 图标 r10 continuous；设置瓦片 30pt r≈8（size×0.27），颜色 16% 底 + 同色 SF Symbol。
@@ -33,7 +42,7 @@ ObjC + UIKit，部署目标 iOS 15.0（设备 iOS 15.1.1 arm64e）。不用 Swif
 - 底部确认框（RHGlassDialog confirm）：最大宽 500、r34、内边距 16、左右外 10、离底 8；按钮胶囊高 50 间距 8，危险红字、取消普通字；点遮罩等于取消；从下方 420 滑入。
 - 进度框（RHGlassDialog progress）：代替「扫描中 / 清理中」系统 alert，标题可改。
 - Toast（RHGlassToast）：floating 胶囊，上下 7 左右 12，屏高 32% 处，2 秒后淡出。
-- 不用系统 UIAlertController / UIMenu / contextMenu。var 清理长按行 → 玻璃菜单（在 Filza 中打开 / 复制路径 / 选中）；黑名单长按 App → 底部确认框「清除应用数据」；复制后 Toast「已复制」。
+- 不用系统 UIAlertController / UIMenu / contextMenu。var 清理长按行 → 玻璃菜单（在 Filza 中打开 / 复制路径 / 选中）；黑名单长按 App（0.45s，原来 1s）→ 玻璃菜单（复制 Bundle ID / 清除应用数据），清除再走底部确认框；复制后 Toast「已复制」。黑名单 cell 由系统 Subtitle cell 换成 RHListCell，位置可控。
 - 进度环 RHRingView：彩虹 conic 渐变环保留（取自图标）。
 - 字体：正文 17，副标题 13–15，最小 11；UIFontMetrics 动态字体；不用等宽字体。触控 ≥44pt。
 

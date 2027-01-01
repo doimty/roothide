@@ -28,9 +28,8 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
-        self.primaryLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
-        self.secondaryLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
-        self.secondaryLabel.textColor = RHTheme.secondaryTextColor;
+        self.secondaryLabel.numberOfLines = 1;
+        self.secondaryLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
         _checkbox = [[ZFCheckbox alloc] initWithFrame:CGRectMake(0, 0, 24, 24)];
         _checkbox.userInteractionEnabled = NO; // Passthrough to didSelectRowAtIndexPath.
         _checkbox.backgroundColor = UIColor.clearColor;
@@ -87,12 +86,8 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     self.clearsSelectionOnViewWillAppear = NO;
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
     self.tableView.backgroundColor = UIColor.clearColor;
-    self.tableView.sectionHeaderTopPadding = 16;
-    self.tableView.rowHeight = UITableViewAutomaticDimension;
-    self.tableView.estimatedRowHeight = 64;
+    [RHTheme applyPageLayoutToTableView:self.tableView controller:self];
     [self.tableView registerClass:RHVarCleanCell.class forCellReuseIdentifier:@"Cell"];
-    self.tableView.separatorInset = UIEdgeInsetsMake(0, 62, 0, 16);
-    self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
     
     [self setTitle:Localized(@"varClean")];
     
@@ -169,12 +164,12 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     [NSLayoutConstraint activateConstraints:@[
         [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
-        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8],
+        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
+        [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:0],
         [self.heroRing.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:contentInset],
         [self.heroRing.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:contentInset],
-        [self.heroRing.widthAnchor constraintEqualToConstant:64],
-        [self.heroRing.heightAnchor constraintEqualToConstant:64],
+        [self.heroRing.widthAnchor constraintEqualToConstant:60],
+        [self.heroRing.heightAnchor constraintEqualToConstant:60],
         [self.heroRing.bottomAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:-contentInset],
         [heroTextStack.leadingAnchor constraintEqualToAnchor:self.heroRing.trailingAnchor constant:14],
         [heroTextStack.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-contentInset],
@@ -207,8 +202,8 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     [overlayHost addSubview:self.cleanActionButton];
     UILayoutGuide *safeArea = overlayHost.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [self.cleanActionButton.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:10],
-        [self.cleanActionButton.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor constant:-10],
+        [self.cleanActionButton.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+        [self.cleanActionButton.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
         [self.cleanActionButton.bottomAnchor constraintEqualToAnchor:safeArea.bottomAnchor constant:-RHVarCleanActionBarGap],
         [self.cleanActionButton.heightAnchor constraintEqualToConstant:RHVarCleanActionBarHeight]
     ]];
@@ -820,36 +815,19 @@ NSArray* GetDirectoryContents(NSString* path)
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
     NSDictionary *groupData = self.tableData[section];
-    UIView *container = [UIView new];
-    UILabel *label = [UILabel new];
-    label.translatesAutoresizingMaskIntoConstraints = NO;
-    label.text = groupData[@"group"];
-    label.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
-    label.textColor = [groupData[@"error"] boolValue] ? RHTheme.dangerColor : RHTheme.secondaryTextColor;
-    label.textAlignment = NSTextAlignmentLeft;
-    label.lineBreakMode = NSLineBreakByTruncatingTail;
     UIButton *selectionButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    selectionButton.translatesAutoresizingMaskIntoConstraints = NO;
     selectionButton.tag = section;
-    selectionButton.titleLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleSubheadline];
+    selectionButton.tintColor = RHTheme.accentColor;
+    selectionButton.titleLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightSemibold textStyle:UIFontTextStyleFootnote];
     selectionButton.titleLabel.adjustsFontForContentSizeCategory = YES;
     [selectionButton setTitle:Localized([self groupAtIndexHasAllItemsSelected:section] ? @"Deselect All" : @"Select All") forState:UIControlStateNormal];
     [selectionButton addTarget:self action:@selector(groupSelectButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
-    [container addSubview:label];
-    [container addSubview:selectionButton];
-    [NSLayoutConstraint activateConstraints:@[
-        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
-        [label.trailingAnchor constraintLessThanOrEqualToAnchor:selectionButton.leadingAnchor constant:-8],
-        [label.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
-        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6],
-        [selectionButton.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
-        [selectionButton.centerYAnchor constraintEqualToAnchor:label.centerYAnchor],
-        [selectionButton.heightAnchor constraintGreaterThanOrEqualToConstant:28]
-    ]];
-    return container;
+    [selectionButton.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
+    UIColor *color = [groupData[@"error"] boolValue] ? RHTheme.dangerColor : nil;
+    return [RHTheme sectionHeaderWithTitle:groupData[@"group"] color:color accessory:selectionButton];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 36; }
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return UITableViewAutomaticDimension; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     RHVarCleanCell *cell = (RHVarCleanCell *)[tableView dequeueReusableCellWithIdentifier:@"Cell" forIndexPath:indexPath];
@@ -860,13 +838,13 @@ NSArray* GetDirectoryContents(NSString* path)
     NSDictionary *item = items[indexPath.row];
     BOOL ignored = [item[@"ignored"] boolValue];
     UIColor *iconColor = [item[@"isFolder"] boolValue] ? RHTheme.accentColor : RHTheme.secondaryTextColor;
-    cell.leadingIconView.image = [RHTheme tileImageWithSymbol:(item[@"symbol"] ?: @"doc.fill") color:iconColor size:32];
+    cell.leadingIconView.image = [RHTheme tileImageWithSymbol:(item[@"symbol"] ?: @"doc.fill") color:iconColor size:30];
     cell.leadingIconView.alpha = ignored ? 0.4 : 1.0;
     cell.primaryLabel.text = item[@"name"];
     cell.primaryLabel.textColor = ignored ? RHTheme.tertiaryTextColor : RHTheme.textColor;
     cell.secondaryLabel.text = item[@"detail"];
     cell.secondaryLabel.hidden = [item[@"detail"] length] == 0;
-    [cell setMinimumContentHeight:cell.secondaryLabel.hidden ? 56 : 64];
+    [cell setMinimumContentHeight:cell.secondaryLabel.hidden ? 52 : 60];
     ZFCheckbox *checkbox = cell.checkbox;
     [checkbox setSelected:[item[@"checked"] boolValue]];
     checkbox.lineColor = RHTheme.accentColor;

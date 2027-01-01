@@ -75,3 +75,6 @@
 
 "Copied" = "Copied";
 "Copy Link" = "Copy Link";
+"Copy Bundle ID" = "Copy Bundle ID";
+"Clear data of %@?" = "Clear data of %@?";
+"The app's documents, caches and settings will be deleted. This cannot be undone." = "The app's documents, caches and settings will be deleted. This cannot be undone.";

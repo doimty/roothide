@@ -17,7 +17,7 @@ bool isRemovableBundlePath(const char* path);
 - (NSArray*)allInstalledApplications;
 @end
 
-@interface RHBlacklistCell : RHGroupedCell
+@interface RHBlacklistCell : RHListCell
 @property (nonatomic, strong) UISwitch *appSwitch;
 @property (nonatomic, strong) UILongPressGestureRecognizer *longPressRecognizer;
 @property (nonatomic) BOOL actionsConfigured;
@@ -27,21 +27,16 @@ bool isRemovableBundlePath(const char* path);
 @implementation RHBlacklistCell
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
-    if ((self = [super initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:reuseIdentifier])) {
-        self.imageView.layer.cornerRadius = 10;
-        self.imageView.layer.cornerCurve = kCACornerCurveContinuous;
-        self.imageView.clipsToBounds = YES;
-        self.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
-        self.textLabel.textColor = RHTheme.textColor;
-        self.textLabel.adjustsFontForContentSizeCategory = YES;
-        self.detailTextLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline];
-        self.detailTextLabel.textColor = RHTheme.secondaryTextColor;
-        self.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+    if ((self = [super initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuseIdentifier])) {
+        [self setLeadingIconSize:40 leading:12 cornerRadius:10];
+        self.secondaryLabel.numberOfLines = 1;
+        self.secondaryLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+        [self setMinimumContentHeight:60];
         _appSwitch = [UISwitch new];
         _appSwitch.onTintColor = RHTheme.accentColor;
-        self.accessoryView = _appSwitch;
+        [self setTrailingAccessoryView:_appSwitch width:51];
         _longPressRecognizer = [UILongPressGestureRecognizer new];
-        _longPressRecognizer.minimumPressDuration = 1;
+        _longPressRecognizer.minimumPressDuration = 0.45;
         [self.contentView addGestureRecognizer:_longPressRecognizer];
     }
     return self;
@@ -50,9 +45,8 @@ bool isRemovableBundlePath(const char* path);
 - (void)prepareForReuse {
     [super prepareForReuse];
     self.representedBundleIdentifier = nil;
-    self.imageView.image = nil;
-    self.textLabel.text = nil;
-    self.detailTextLabel.text = nil;
+    [self setMinimumContentHeight:60];
+    [self setTrailingAccessoryView:self.appSwitch width:51];
 }
 
 @end
@@ -132,8 +126,8 @@ bool isRemovableBundlePath(const char* path);
     [NSLayoutConstraint activateConstraints:@[
         [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:16],
-        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-16]
+        [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
+        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:0]
     ]];
 
     UIStackView *content = [[UIStackView alloc] init];
@@ -151,7 +145,7 @@ bool isRemovableBundlePath(const char* path);
     UIStackView *summary = [[UIStackView alloc] init];
     summary.axis = UILayoutConstraintAxisHorizontal;
     summary.alignment = UIStackViewAlignmentCenter;
-    summary.spacing = 12;
+    summary.spacing = RHTheme.rowTextInset - 16 - 30;
     UIImageView *tile = [[UIImageView alloc] initWithImage:[RHTheme tileImageWithSymbol:@"exclamationmark" color:RHTheme.warningColor size:30]];
     [tile.widthAnchor constraintEqualToConstant:30].active = YES;
     [tile.heightAnchor constraintEqualToConstant:30].active = YES;
@@ -265,8 +259,8 @@ bool isRemovableBundlePath(const char* path);
     row.translatesAutoresizingMaskIntoConstraints = NO;
     [footer addSubview:row];
     [NSLayoutConstraint activateConstraints:@[
-        [row.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:20],
-        [row.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor constant:-20],
+        [row.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset + 4],
+        [row.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor constant:-(RHTheme.insetGroupedHorizontalInset + 4)],
         [row.topAnchor constraintEqualToAnchor:footer.topAnchor constant:14],
         [row.bottomAnchor constraintEqualToAnchor:footer.bottomAnchor constant:-14]
     ]];
@@ -361,11 +355,7 @@ bool isRemovableBundlePath(const char* path);
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleInsetGrouped];
     self.tableView.backgroundView = [[RHBackdropView alloc] initWithFrame:self.tableView.bounds];
     self.tableView.backgroundColor = UIColor.clearColor;
-    self.tableView.separatorColor = RHTheme.separatorColor;
-    self.tableView.sectionHeaderTopPadding = 16;
-    self.tableView.rowHeight = UITableViewAutomaticDimension;
-    self.tableView.estimatedRowHeight = 64;
-    self.tableView.separatorInset = UIEdgeInsetsMake(0, 66, 0, 0);
+    [RHTheme applyPageLayoutToTableView:self.tableView controller:self];
     [self.tableView registerClass:RHBlacklistCell.class forCellReuseIdentifier:@"Cell"];
     [self setContentScrollView:self.tableView forEdge:NSDirectionalRectEdgeTop];
     self.definesPresentationContext = YES;
@@ -596,8 +586,7 @@ bool isRemovableBundlePath(const char* path);
                 [self.appIconCache setObject:icon forKey:identifier cost:cost];
                 for (RHBlacklistCell *cell in self.tableView.visibleCells) {
                     if ([cell.representedBundleIdentifier isEqualToString:identifier]) {
-                        cell.imageView.image = icon;
-                        [cell setNeedsLayout];
+                        cell.leadingIconView.image = icon;
                     }
                 }
             });
@@ -612,11 +601,11 @@ bool isRemovableBundlePath(const char* path);
     
     cell.representedBundleIdentifier = app.bundleIdentifier;
     UIImage *icon = [self.appIconCache objectForKey:app.bundleIdentifier];
-    cell.imageView.image = icon ?: [RHTheme tileImageWithSymbol:@"square.grid.2x2.fill" color:RHTheme.secondaryTextColor size:38];
+    cell.leadingIconView.image = icon ?: [RHTheme tileImageWithSymbol:@"square.grid.2x2.fill" color:RHTheme.secondaryTextColor size:40];
     if (!icon) [self loadIconForApp:app];
     
-    cell.textLabel.text = app.name;
-    cell.detailTextLabel.text = app.bundleIdentifier;
+    cell.primaryLabel.text = app.name;
+    cell.secondaryLabel.text = app.bundleIdentifier;
     [cell.appSwitch setOn:!blacklistDisabled && [self.appConfiguration[app.bundleIdentifier] boolValue] animated:NO];
     if (!cell.actionsConfigured) {
         [cell.appSwitch addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
@@ -632,7 +621,8 @@ bool isRemovableBundlePath(const char* path);
     if ([cell isKindOfClass:RHGroupedCell.class]) [(RHGroupedCell *)cell rh_applyPositionInTableView:tableView indexPath:indexPath];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 64; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 60; }
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section { return 16; }
 
 - (NSIndexPath *)indexPathForView:(UIView *)view {
     while (view && ![view isKindOfClass:UITableViewCell.class]) view = view.superview;
@@ -670,8 +660,23 @@ bool isRemovableBundlePath(const char* path);
             }
         }];
         RHGlassAction* cancelAction = [RHGlassAction actionWithTitle:Localized(@"Cancel") style:RHGlassActionStyleCancel handler:nil];
-        [[UIImpactFeedbackGenerator new] impactOccurred];
-        [RHGlassDialog showConfirmWithTitle:app.name?:@"" message:app.bundleIdentifier?:@"" actions:@[cleanAction, cancelAction]];
+        NSString* appName = app.name ?: @"";
+        NSString* bundleIdentifier = app.bundleIdentifier ?: @"";
+        NSArray<RHGlassAction*>* menuActions = @[
+            [RHGlassAction actionWithTitle:Localized(@"Copy Bundle ID") symbol:@"doc.on.doc" style:RHGlassActionStyleDefault handler:^{
+                UIPasteboard.generalPasteboard.string = bundleIdentifier;
+                [RHGlassToast show:Localized(@"Copied")];
+            }],
+            [RHGlassAction actionWithTitle:Localized(@"Clear App Data") symbol:@"trash" style:RHGlassActionStyleDestructive handler:^{
+                [RHGlassDialog showConfirmWithTitle:[NSString stringWithFormat:Localized(@"Clear data of %@?"), appName]
+                                            message:Localized(@"The app's documents, caches and settings will be deleted. This cannot be undone.")
+                                            actions:@[cleanAction, cancelAction]];
+            }]
+        ];
+        [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
+        UIView* sourceView = recognizer.view;
+        CGPoint touch = [recognizer locationInView:sourceView];
+        [RHGlassMenu showActions:menuActions title:appName subtitle:bundleIdentifier fromView:sourceView sourceRect:CGRectMake(touch.x, 0, 1, CGRectGetHeight(sourceView.bounds))];
     }
 }
 

@@ -7,6 +7,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (CGFloat)cardCornerRadius;
 + (CGFloat)cardContentInset;
 + (CGFloat)insetGroupedHorizontalInset;
++ (CGFloat)rowTextInset;
++ (void)applyPageLayoutToTableView:(UITableView *)tableView controller:(UIViewController *)controller;
++ (UIView *)sectionHeaderWithTitle:(nullable NSString *)title color:(nullable UIColor *)color accessory:(nullable UIView *)accessory;
 + (UIColor *)baseColor;
 + (UIColor *)cardColor;
 + (UIColor *)textColor;
@@ -54,6 +57,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) UIView *accessoryContainer;
 - (void)setTrailingAccessoryView:(nullable UIView *)view width:(CGFloat)width;
 - (void)setMinimumContentHeight:(CGFloat)height;
+- (void)setLeadingIconSize:(CGFloat)size leading:(CGFloat)leading cornerRadius:(CGFloat)cornerRadius;
 @end
 
 @interface RHRingView : UIView
