@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "RHGlassKit.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -13,6 +14,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (UIColor *)tertiaryTextColor;
 + (UIColor *)accentColor;
 + (UIColor *)accentFillColor;
++ (UIColor *)onAccentColor;
++ (UIColor *)inputFillColor;
 + (UIColor *)warningColor;
 + (UIColor *)warningWashColor;
 + (UIColor *)dangerColor;

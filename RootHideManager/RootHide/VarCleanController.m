@@ -108,17 +108,20 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     [self updateSelectionControlsAnimated:NO];
     
     UIRefreshControl *refreshControl = [[UIRefreshControl alloc] init];
-    refreshControl.tintColor = [UIColor grayColor];
+    refreshControl.tintColor = UIColor.secondaryLabelColor;
     [refreshControl addTarget:self action:@selector(manualRefresh) forControlEvents:UIControlEventValueChanged];
     self.tableView.refreshControl = refreshControl;
-    
-    UIAlertController* alert = [UIAlertController alertControllerWithTitle:Localized(@"Scanning...") message:@"" preferredStyle:UIAlertControllerStyleAlert];
 
-    alert.modalInPresentation = YES;
+    UILongPressGestureRecognizer *rowLongPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleRowLongPress:)];
+    rowLongPress.minimumPressDuration = 0.45;
+    [self.tableView addGestureRecognizer:rowLongPress];
     
-    [self presentViewController:alert animated:YES completion:^{
+    RHGlassDialog* alert = [RHGlassDialog showProgressWithTitle:Localized(@"Scanning...")];
+
+    
+    dispatch_async(dispatch_get_main_queue(), ^{
         if(tableDataBusy) {
-            [alert dismissViewControllerAnimated:YES completion:nil];
+            [alert dismissWithCompletion:nil];
             return;
         }
         tableDataBusy = YES;
@@ -128,11 +131,11 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
                 self.tableData = newData;
                 [self refreshHero];
                 [self.tableView reloadData];
-                [alert dismissViewControllerAnimated:YES completion:nil];
+                [alert dismissWithCompletion:nil];
                 tableDataBusy = NO;
             });
         });
-    }];
+    });
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(autoRefresh)
                                           name:UIApplicationWillEnterForegroundNotification object:nil];
@@ -186,17 +189,17 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 - (void)buildCleanActionButton {
     self.cleanActionButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.cleanActionButton.translatesAutoresizingMaskIntoConstraints = NO;
-    self.cleanActionButton.backgroundColor = RHTheme.accentFillColor;
-    self.cleanActionButton.tintColor = UIColor.whiteColor;
+    self.cleanActionButton.backgroundColor = RHTheme.accentColor;
+    self.cleanActionButton.tintColor = RHTheme.onAccentColor;
     self.cleanActionButton.layer.cornerRadius = RHVarCleanActionBarHeight / 2.0;
     self.cleanActionButton.layer.cornerCurve = kCACornerCurveContinuous;
     self.cleanActionButton.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.cleanActionButton.layer.shadowOpacity = 0.18;
-    self.cleanActionButton.layer.shadowRadius = 12.0;
-    self.cleanActionButton.layer.shadowOffset = CGSizeMake(0, 4);
+    self.cleanActionButton.layer.shadowOpacity = 0.22;
+    self.cleanActionButton.layer.shadowRadius = 14.0;
+    self.cleanActionButton.layer.shadowOffset = CGSizeMake(0, 8);
     self.cleanActionButton.titleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
     self.cleanActionButton.titleLabel.adjustsFontForContentSizeCategory = YES;
-    [self.cleanActionButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [self.cleanActionButton setTitleColor:RHTheme.onAccentColor forState:UIControlStateNormal];
     [self.cleanActionButton addTarget:self action:@selector(varClean) forControlEvents:UIControlEventTouchUpInside];
     self.cleanActionButton.alpha = 0.0;
     self.cleanActionButton.hidden = YES;
@@ -701,35 +704,27 @@ NSArray* GetDirectoryContents(NSString* path)
     if (selected == 0) return;
 
     NSString *title = [NSString stringWithFormat:Localized(@"Clean %lu items?"), (unsigned long)selected];
-    UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:title
-                                                                           message:Localized(@"Selected files and folders will be deleted. This cannot be undone.")
-                                                                    preferredStyle:UIAlertControllerStyleActionSheet];
-    [confirmation addAction:[UIAlertAction actionWithTitle:Localized(@"Clean") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+    RHGlassAction *cleanAction = [RHGlassAction actionWithTitle:Localized(@"Clean") style:RHGlassActionStyleDestructive handler:^{
         if (tableDataBusy || [self selectedItemCount] == 0) return;
         [self performClean];
-    }]];
-    [confirmation addAction:[UIAlertAction actionWithTitle:Localized(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-    UIPopoverPresentationController *popover = confirmation.popoverPresentationController;
-    if (popover) {
-        popover.sourceView = self.cleanActionButton;
-        popover.sourceRect = self.cleanActionButton.bounds;
-        popover.permittedArrowDirections = UIPopoverArrowDirectionDown;
-    }
-    [self presentViewController:confirmation animated:YES completion:nil];
+    }];
+    RHGlassAction *cancelAction = [RHGlassAction actionWithTitle:Localized(@"Cancel") style:RHGlassActionStyleCancel handler:nil];
+    [RHGlassDialog showConfirmWithTitle:title
+                                message:Localized(@"Selected files and folders will be deleted. This cannot be undone.")
+                                actions:@[cleanAction, cancelAction]];
 }
 
 - (void)performClean
 {
     if(tableDataBusy) return;
 
-    UIAlertController* alert = [UIAlertController alertControllerWithTitle:Localized(@"Cleaning up...") message:@"" preferredStyle:UIAlertControllerStyleAlert];
+    RHGlassDialog* alert = [RHGlassDialog showProgressWithTitle:Localized(@"Cleaning up...")];
 
-    alert.modalInPresentation = YES;
     
-    [self presentViewController:alert animated:YES completion:^{
+    dispatch_async(dispatch_get_main_queue(), ^{
 
         if(tableDataBusy) {
-            [alert dismissViewControllerAnimated:YES completion:nil];
+            [alert dismissWithCompletion:nil];
             return;
         }
 
@@ -795,13 +790,13 @@ NSArray* GetDirectoryContents(NSString* path)
                     self.tableData = newData;
                     [self refreshHero];
                     [self.tableView reloadData];
-                    [alert dismissViewControllerAnimated:YES completion:^{
+                    [alert dismissWithCompletion:^{
                         tableDataBusy = NO;
                     }];
                 });
             }
         });
-    }];
+    });
 }
 
 #pragma mark - Table view data source
@@ -874,7 +869,7 @@ NSArray* GetDirectoryContents(NSString* path)
     [cell setMinimumContentHeight:cell.secondaryLabel.hidden ? 56 : 64];
     ZFCheckbox *checkbox = cell.checkbox;
     [checkbox setSelected:[item[@"checked"] boolValue]];
-    checkbox.lineColor = RHTheme.accentFillColor;
+    checkbox.lineColor = RHTheme.accentColor;
     [checkbox setNeedsLayout];
     [cell setTrailingAccessoryView:checkbox width:24];
     
@@ -914,47 +909,38 @@ NSArray* GetDirectoryContents(NSString* path)
     [self refreshHero];
 }
 
-- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
-contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath
-                                    point:(CGPoint)point {
-    if (tableDataBusy || indexPath.section >= self.tableData.count) return nil;
+- (void)handleRowLongPress:(UILongPressGestureRecognizer *)recognizer {
+    if (recognizer.state != UIGestureRecognizerStateBegan || tableDataBusy) return;
+    CGPoint point = [recognizer locationInView:self.tableView];
+    NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:point];
+    if (!indexPath || indexPath.section >= self.tableData.count) return;
     NSArray *items = self.tableData[indexPath.section][@"items"];
-    if (indexPath.row >= items.count) return nil;
+    if (indexPath.row >= items.count) return;
+    UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
+    if (!cell) return;
     NSDictionary *item = items[indexPath.row];
     NSString *path = [item[@"path"] copy];
     BOOL checked = [item[@"checked"] boolValue];
 
-    return [UIContextMenuConfiguration configurationWithIdentifier:path previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
-        if (tableDataBusy) return nil;
-        UIAction *openAction = [UIAction actionWithTitle:Localized(@"Open in Filza") image:[UIImage systemImageNamed:@"folder"] identifier:nil handler:^(__kindof UIAction *action) {
+    __weak typeof(self) weakSelf = self;
+    NSArray<RHGlassAction *> *actions = @[
+        [RHGlassAction actionWithTitle:Localized(@"Open in Filza") symbol:@"folder" style:RHGlassActionStyleDefault handler:^{
             if (tableDataBusy) return;
-            [self openPathInFilza:path];
-        }];
-        UIAction *copyAction = [UIAction actionWithTitle:Localized(@"Copy Path") image:[UIImage systemImageNamed:@"doc.on.doc"] identifier:nil handler:^(__kindof UIAction *action) {
+            [weakSelf openPathInFilza:path];
+        }],
+        [RHGlassAction actionWithTitle:Localized(@"Copy Path") symbol:@"doc.on.doc" style:RHGlassActionStyleDefault handler:^{
             if (tableDataBusy) return;
             UIPasteboard.generalPasteboard.string = path;
-        }];
-        UIAction *selectionAction = [UIAction actionWithTitle:Localized(checked ? @"Deselect" : @"Select")
-                                                        image:[UIImage systemImageNamed:@"checkmark.circle"]
-                                                   identifier:nil
-                                                      handler:^(__kindof UIAction *action) {
+            [RHGlassToast show:Localized(@"Copied")];
+        }],
+        [RHGlassAction actionWithTitle:Localized(checked ? @"Deselect" : @"Select") symbol:checked ? @"circle" : @"checkmark.circle" style:RHGlassActionStyleDefault handler:^{
             if (tableDataBusy) return;
-            [self toggleSelectionForItemPath:path];
-        }];
-        return [UIMenu menuWithTitle:@"" children:@[openAction, copyAction, selectionAction]];
-    }];
-}
-
-- (UITargetedPreview *)tableView:(UITableView *)tableView
-previewForHighlightingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration {
-    if (tableDataBusy || ![(NSObject *)configuration.identifier isKindOfClass:NSString.class]) return nil;
-    NSIndexPath *indexPath = [self indexPathForItemPath:(NSString *)configuration.identifier];
-    UITableViewCell *cell = indexPath ? [tableView cellForRowAtIndexPath:indexPath] : nil;
-    if (!cell) return nil;
-    UIPreviewParameters *parameters = [UIPreviewParameters new];
-    parameters.backgroundColor = UIColor.clearColor;
-    parameters.visiblePath = [UIBezierPath bezierPathWithRoundedRect:cell.bounds cornerRadius:16.0];
-    return [[UITargetedPreview alloc] initWithView:cell parameters:parameters];
+            [weakSelf toggleSelectionForItemPath:path];
+        }]
+    ];
+    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
+    CGPoint local = [recognizer locationInView:cell];
+    [RHGlassMenu showActions:actions title:nil subtitle:path.lastPathComponent fromView:cell sourceRect:CGRectMake(local.x, 0, 1, CGRectGetHeight(cell.bounds))];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

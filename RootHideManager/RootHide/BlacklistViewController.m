@@ -28,7 +28,7 @@ bool isRemovableBundlePath(const char* path);
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     if ((self = [super initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:reuseIdentifier])) {
-        self.imageView.layer.cornerRadius = 9;
+        self.imageView.layer.cornerRadius = 10;
         self.imageView.layer.cornerCurve = kCACornerCurveContinuous;
         self.imageView.clipsToBounds = YES;
         self.textLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightRegular textStyle:UIFontTextStyleBody];
@@ -38,7 +38,7 @@ bool isRemovableBundlePath(const char* path);
         self.detailTextLabel.textColor = RHTheme.secondaryTextColor;
         self.detailTextLabel.adjustsFontForContentSizeCategory = YES;
         _appSwitch = [UISwitch new];
-        _appSwitch.onTintColor = RHTheme.accentFillColor;
+        _appSwitch.onTintColor = RHTheme.accentColor;
         self.accessoryView = _appSwitch;
         _longPressRecognizer = [UILongPressGestureRecognizer new];
         _longPressRecognizer.minimumPressDuration = 1;
@@ -650,9 +650,7 @@ bool isRemovableBundlePath(const char* path);
         
         if(hasTrollstoreMarker(app.bundleURL.path.fileSystemRepresentation)) return;
         
-        UIAlertController* appMenuAlert = [UIAlertController alertControllerWithTitle:app.name?:@"" message:app.bundleIdentifier?:@"" preferredStyle:UIAlertControllerStyleActionSheet];
-        
-        UIAlertAction* cleanAction = [UIAlertAction actionWithTitle:Localized(@"Clear App Data") style:UIAlertActionStyleDefault handler:^(UIAlertAction* action)
+        RHGlassAction* cleanAction = [RHGlassAction actionWithTitle:Localized(@"Clear App Data") style:RHGlassActionStyleDestructive handler:^
         {
             void killAllForBundle(const char* bundlePath);
             killAllForBundle(app.bundleURL.path.UTF8String);
@@ -668,21 +666,12 @@ bool isRemovableBundlePath(const char* path);
             if(error) {
                 [AppDelegate showMessage:error title:Localized(@"Error")];
             } else {
-                [AppDelegate showMessage:@"" title:Localized(@"Cleaned up")];
+                [RHGlassToast show:Localized(@"Cleaned up")];
             }
         }];
-        [appMenuAlert addAction:cleanAction];
-        
-        UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:Localized(@"Cancel") style:UIAlertActionStyleCancel handler:^(UIAlertAction* action)
-        {
-        }];
-        [appMenuAlert addAction:cancelAction];
-        
-        //fix crashing on ipad
-        appMenuAlert.popoverPresentationController.sourceView = recognizer.view;
-        appMenuAlert.popoverPresentationController.sourceRect = recognizer.view.bounds;
-        
-        [AppDelegate showAlert:appMenuAlert];
+        RHGlassAction* cancelAction = [RHGlassAction actionWithTitle:Localized(@"Cancel") style:RHGlassActionStyleCancel handler:nil];
+        [[UIImpactFeedbackGenerator new] impactOccurred];
+        [RHGlassDialog showConfirmWithTitle:app.name?:@"" message:app.bundleIdentifier?:@"" actions:@[cleanAction, cancelAction]];
     }
 }
 

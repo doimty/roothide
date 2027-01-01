@@ -19,24 +19,26 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 
 @implementation RHTheme
 
-+ (CGFloat)cardCornerRadius { return 22.0; }
-+ (CGFloat)cardContentInset { return 18.0; }
-+ (CGFloat)insetGroupedHorizontalInset { return 20.0; }
-+ (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x0E1116 : 0xF3F4F8); }); }
-+ (UIColor *)cardColor { return RHColor(^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithRed:32/255.0 green:38/255.0 blue:50/255.0 alpha:0.58] : RHHexColor(0xFFFFFF); }); }
-+ (UIColor *)textColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xEEF1F6 : 0x141A26); }); }
-+ (UIColor *)secondaryTextColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x9AA3B2 : 0x566072); }); }
-+ (UIColor *)tertiaryTextColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x7A8394 : 0x646D80); }); }
-+ (UIColor *)accentColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xA3ADFF : 0x3F4BC4); }); }
-+ (UIColor *)accentFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x4F5BF0 : 0x4450D6); }); }
++ (CGFloat)cardCornerRadius { return 26.0; }
++ (CGFloat)cardContentInset { return 16.0; }
++ (CGFloat)insetGroupedHorizontalInset { return 18.0; }
++ (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x070C15 : 0xECF4FF); }); }
++ (UIColor *)cardColor { return RHColor(^UIColor *(UITraitCollection *t) { if (UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled()) return [UIColor.secondarySystemGroupedBackgroundColor resolvedColorWithTraitCollection:t]; return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.05 : 0.28]; }); }
++ (UIColor *)textColor { return UIColor.labelColor; }
++ (UIColor *)secondaryTextColor { return UIColor.secondaryLabelColor; }
++ (UIColor *)tertiaryTextColor { return UIColor.tertiaryLabelColor; }
++ (UIColor *)accentColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x88BFFF : 0x0755AF); }); }
++ (UIColor *)accentFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x203B57 : 0xE1EEFD); }); }
++ (UIColor *)onAccentColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x0B1A2E : 0xFFFFFF); }); }
++ (UIColor *)inputFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:0 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.22 : 0.05]; }); }
 + (UIColor *)warningColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xF2C066 : 0x8F5600); }); }
-+ (UIColor *)warningWashColor { return RHColor(^UIColor *(UITraitCollection *t) { CGFloat a = 0.10; return [UIColor colorWithRed:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 242 : 196)/255.0 green:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 192 : 130)/255.0 blue:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 102 : 20)/255.0 alpha:a]; }); }
-+ (UIColor *)dangerColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xFF7D6E : 0xB3261E); }); }
++ (UIColor *)warningWashColor { return RHColor(^UIColor *(UITraitCollection *t) { CGFloat a = 0.12; return [UIColor colorWithRed:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 242 : 196)/255.0 green:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 192 : 130)/255.0 blue:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 102 : 20)/255.0 alpha:a]; }); }
++ (UIColor *)dangerColor { return [UIColor colorWithRed:255/255.0 green:107/255.0 blue:99/255.0 alpha:1]; }
 + (UIColor *)okColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x5EE0A8 : 0x1E8E5A); }); }
-+ (UIColor *)separatorColor { return RHColor(^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithWhite:1 alpha:0.07] : RHHexColor(0xE3E6EE); }); }
-+ (UIColor *)fieldColor { return RHColor(^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithWhite:1 alpha:0.06] : [UIColor colorWithRed:30/255.0 green:40/255.0 blue:80/255.0 alpha:0.06]; }); }
-+ (UIColor *)edgeTopColor { return RHColor(^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithWhite:1 alpha:0.11] : [UIColor colorWithRed:40/255.0 green:50/255.0 blue:90/255.0 alpha:0.12]; }); }
-+ (UIColor *)edgeBottomColor { return RHColor(^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithWhite:1 alpha:0.04] : [UIColor colorWithRed:40/255.0 green:50/255.0 blue:90/255.0 alpha:0.06]; }); }
++ (UIColor *)separatorColor { return UIColor.separatorColor; }
++ (UIColor *)fieldColor { return self.inputFillColor; }
++ (UIColor *)edgeTopColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.30 : 0.85]; }); }
++ (UIColor *)edgeBottomColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.06 : 0.30]; }); }
 
 + (NSArray<UIColor *> *)rainbowColors {
     return @[RHHexColor(0x5BE37D), RHHexColor(0xF5E35B), RHHexColor(0xF0524F), RHHexColor(0xE24FE8), RHHexColor(0x5165F0)];
@@ -86,7 +88,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
         CGSize drawSize = CGSizeMake(glyphSize.width * fit, glyphSize.height * fit);
         UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
             [[resolved colorWithAlphaComponent:0.16] setFill];
-            [[UIBezierPath bezierPathWithRoundedRect:rect cornerRadius:size * 0.30] fill];
+            [[UIBezierPath bezierPathWithRoundedRect:rect cornerRadius:size * 0.27] fill];
             [resolved setFill];
             [glyph drawInRect:CGRectMake((size - drawSize.width) / 2, (size - drawSize.height) / 2, drawSize.width, drawSize.height) blendMode:kCGBlendModeNormal alpha:1.0];
         }];
@@ -115,9 +117,9 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 
     UINavigationBarAppearance *navigation = [UINavigationBarAppearance new];
     [navigation configureWithDefaultBackground];
-    navigation.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial];
-    navigation.backgroundColor = [self.cardColor colorWithAlphaComponent:0.6];
-    navigation.shadowColor = self.separatorColor;
+    navigation.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    navigation.backgroundColor = UIColor.clearColor;
+    navigation.shadowColor = UIColor.clearColor;
     navigation.titleTextAttributes = @{NSForegroundColorAttributeName: self.textColor};
     navigation.largeTitleTextAttributes = @{NSForegroundColorAttributeName: self.textColor, NSFontAttributeName: [self fontOfSize:34 weight:UIFontWeightBold textStyle:UIFontTextStyleLargeTitle]};
     // At the top the bar is transparent; once content scrolls under it, it turns frosted
@@ -151,7 +153,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     tabBar.tintColor = self.accentColor;
     tabBar.unselectedItemTintColor = self.tertiaryTextColor;
 
-    [UISwitch appearance].onTintColor = self.accentFillColor;
+    [UISwitch appearance].onTintColor = self.accentColor;
     [UITableView appearance].backgroundColor = [UIColor clearColor];
     [UITableViewCell appearance].backgroundColor = self.cardColor;
     [UITableView appearance].separatorColor = self.separatorColor;
@@ -160,8 +162,10 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @end
 
 @interface RHBackdropView ()
-@property (nonatomic, strong) NSArray<CAGradientLayer *> *glowLayers;
-@property (nonatomic) CGSize glowLayoutSize;
+@property (nonatomic, strong) CAGradientLayer *baseLayer;
+@property (nonatomic, strong) CAGradientLayer *glowLayer;
+@property (nonatomic) CGSize layoutSize;
+@property (nonatomic) BOOL drifting;
 @end
 
 @implementation RHBackdropView
@@ -171,36 +175,83 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.backgroundColor = RHTheme.baseColor;
     self.userInteractionEnabled = NO;
     self.opaque = YES;
-    NSMutableArray *layers = [NSMutableArray array];
-    for (NSUInteger i = 0; i < 3; i++) { CAGradientLayer *layer = [CAGradientLayer layer]; layer.type = kCAGradientLayerRadial; layer.startPoint = CGPointMake(0.5, 0.5); layer.endPoint = CGPointMake(1, 1); layer.locations = @[@0, @1]; [self.layer addSublayer:layer]; [layers addObject:layer]; }
-    self.glowLayers = layers; [self updateGlowColors];
+    self.baseLayer = [CAGradientLayer layer];
+    self.baseLayer.startPoint = CGPointMake(0.13, 0);
+    self.baseLayer.endPoint = CGPointMake(0.85, 1);
+    self.baseLayer.locations = @[@0, @0.54, @1];
+    [self.layer addSublayer:self.baseLayer];
+    self.glowLayer = [CAGradientLayer layer];
+    self.glowLayer.type = kCAGradientLayerRadial;
+    self.glowLayer.startPoint = CGPointMake(0.48, 0.43);
+    self.glowLayer.endPoint = CGPointMake(1, 0.96);
+    [self.layer addSublayer:self.glowLayer];
+    [self updateColors];
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserver:self selector:@selector(updateDrift) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [center addObserver:self selector:@selector(stopDrift) name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [center addObserver:self selector:@selector(updateDrift) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
 }
+- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGSize size = self.bounds.size;
-    if (CGSizeEqualToSize(size, self.glowLayoutSize)) return;
-    self.glowLayoutSize = size;
-    CGFloat w = size.width, h = size.height;
-    CGFloat side = MAX(w, h) * 0.78;
-    CGPoint centers[] = {CGPointMake(w * 0.08, h * 0.08), CGPointMake(w * 0.98, h * 0.52), CGPointMake(w * 0.92, h * 0.96)};
+    if (CGSizeEqualToSize(size, self.layoutSize)) return;
+    self.layoutSize = size;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    for (NSUInteger i = 0; i < self.glowLayers.count; i++) {
-        CAGradientLayer *layer = self.glowLayers[i];
-        layer.bounds = CGRectMake(0, 0, side, side);
-        layer.position = centers[i];
-    }
+    self.baseLayer.frame = self.bounds;
+    self.glowLayer.frame = CGRectInset(self.bounds, -size.width * 0.11, -size.height * 0.08);
     [CATransaction commit];
 }
-- (void)updateGlowColors {
-    CGFloat opacities[] = {self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.13 : 0.16, self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.12 : 0.10, self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.12 : 0.10};
-    NSArray *colors = @[@0x5BE37D, @0x5165F0, @0xE24FE8];
-    for (NSUInteger i = 0; i < self.glowLayers.count; i++) { UIColor *color = RHHexColor([colors[i] unsignedIntValue]); UIColor *glow = [color colorWithAlphaComponent:opacities[i]]; self.glowLayers[i].colors = @[(id)glow.CGColor, (id)[glow colorWithAlphaComponent:0].CGColor]; }
+- (void)updateColors {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    uint32_t light[] = {0xECF4FF, 0xA8C8ED, 0xC7C8F1};
+    uint32_t night[] = {0x070C15, 0x193757, 0x24284E};
+    uint32_t *palette = dark ? night : light;
+    self.backgroundColor = RHHexColor(palette[0]);
+    self.baseLayer.colors = @[(id)RHHexColor(palette[0]).CGColor, (id)RHHexColor(palette[1]).CGColor, (id)RHHexColor(palette[2]).CGColor];
+    UIColor *middle = RHHexColor(palette[1]);
+    self.glowLayer.colors = @[(id)[middle colorWithAlphaComponent:0.72].CGColor, (id)[middle colorWithAlphaComponent:0].CGColor];
 }
-- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection { [super traitCollectionDidChange:previousTraitCollection]; if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) { self.backgroundColor = RHTheme.baseColor; [self updateGlowColors]; } }
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    [self updateDrift];
+}
+- (void)updateDrift {
+    BOOL wants = self.window != nil && !UIAccessibilityIsReduceMotionEnabled() && UIApplication.sharedApplication.applicationState != UIApplicationStateBackground;
+    if (!wants) { [self stopDrift]; return; }
+    if (self.drifting && [self.baseLayer animationForKey:@"drift.start"]) return;
+    self.drifting = YES;
+    NSArray *specs = @[
+        @[self.baseLayer, @"startPoint", [NSValue valueWithCGPoint:CGPointMake(0.13, 0)], [NSValue valueWithCGPoint:CGPointMake(0.88, 0.38)], @"drift.start"],
+        @[self.baseLayer, @"endPoint", [NSValue valueWithCGPoint:CGPointMake(0.85, 1)], [NSValue valueWithCGPoint:CGPointMake(0.18, 0.94)], @"drift.end"],
+        @[self.glowLayer, @"startPoint", [NSValue valueWithCGPoint:CGPointMake(0.48, 0.43)], [NSValue valueWithCGPoint:CGPointMake(0.64, 0.68)], @"drift.start"],
+        @[self.glowLayer, @"endPoint", [NSValue valueWithCGPoint:CGPointMake(1, 0.96)], [NSValue valueWithCGPoint:CGPointMake(1.08, 1.11)], @"drift.end"]
+    ];
+    for (NSArray *spec in specs) {
+        CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:spec[1]];
+        animation.fromValue = spec[2];
+        animation.toValue = spec[3];
+        animation.duration = 6;
+        animation.autoreverses = YES;
+        animation.repeatCount = HUGE_VALF;
+        animation.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+        animation.removedOnCompletion = NO;
+        [(CALayer *)spec[0] addAnimation:animation forKey:spec[4]];
+    }
+}
+- (void)stopDrift {
+    self.drifting = NO;
+    for (CALayer *layer in @[self.baseLayer, self.glowLayer]) {
+        [layer removeAnimationForKey:@"drift.start"];
+        [layer removeAnimationForKey:@"drift.end"];
+    }
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection { [super traitCollectionDidChange:previousTraitCollection]; if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) [self updateColors]; }
 @end
 
 @interface RHCardView ()
+@property (nonatomic, strong) CAGradientLayer *sheenLayer;
 @property (nonatomic, strong) CAGradientLayer *borderGradient;
 @property (nonatomic, strong) CAShapeLayer *borderMask;
 @property (nonatomic, strong) UIView *washView;
@@ -211,7 +262,36 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @implementation RHCardView
 - (instancetype)initWithFrame:(CGRect)frame { if ((self = [super initWithFrame:frame])) [self configure]; return self; }
 - (instancetype)initWithCoder:(NSCoder *)coder { if ((self = [super initWithCoder:coder])) [self configure]; return self; }
-- (void)configure { self.cornerRadius = RHTheme.cardCornerRadius; self.backgroundColor = RHTheme.cardColor; self.layer.cornerCurve = kCACornerCurveContinuous; self.layer.cornerRadius = self.cornerRadius; self.layer.masksToBounds = YES; self.washView = [[UIView alloc] initWithFrame:self.bounds]; self.washView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; self.washView.userInteractionEnabled = NO; [self addSubview:self.washView]; self.borderGradient = [CAGradientLayer layer]; self.borderGradient.startPoint = CGPointMake(0.5, 0); self.borderGradient.endPoint = CGPointMake(0.5, 1); self.borderMask = [CAShapeLayer layer]; self.borderMask.fillColor = UIColor.clearColor.CGColor; self.borderMask.strokeColor = UIColor.blackColor.CGColor; self.borderMask.lineWidth = 1; self.borderGradient.zPosition = 10; self.borderGradient.mask = self.borderMask; [self.layer addSublayer:self.borderGradient]; [self updateBorderColors]; }
+- (void)configure {
+    _cornerRadius = RHTheme.cardCornerRadius;
+    self.backgroundColor = RHTheme.cardColor;
+    self.layer.cornerCurve = kCACornerCurveContinuous;
+    self.layer.cornerRadius = _cornerRadius;
+    self.layer.masksToBounds = YES;
+    self.sheenLayer = [CAGradientLayer layer];
+    self.sheenLayer.startPoint = CGPointMake(0.5, 0);
+    self.sheenLayer.endPoint = CGPointMake(0.5, 1);
+    self.sheenLayer.zPosition = -1;
+    [self.layer insertSublayer:self.sheenLayer atIndex:0];
+    self.washView = [[UIView alloc] initWithFrame:self.bounds];
+    self.washView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.washView.userInteractionEnabled = NO;
+    [self addSubview:self.washView];
+    self.borderGradient = [CAGradientLayer layer];
+    self.borderGradient.startPoint = CGPointMake(0.5, 0);
+    self.borderGradient.endPoint = CGPointMake(0.5, 1);
+    self.borderMask = [CAShapeLayer layer];
+    self.borderMask.fillColor = UIColor.clearColor.CGColor;
+    self.borderMask.strokeColor = UIColor.blackColor.CGColor;
+    self.borderMask.lineWidth = 0.6;
+    self.borderGradient.zPosition = 10;
+    self.borderGradient.mask = self.borderMask;
+    [self.layer addSublayer:self.borderGradient];
+    [self updateGlassColors];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateGlassColors) name:UIAccessibilityReduceTransparencyStatusDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateGlassColors) name:UIAccessibilityDarkerSystemColorsStatusDidChangeNotification object:nil];
+}
+- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 - (void)setCornerRadius:(CGFloat)cornerRadius { if (_cornerRadius == cornerRadius) return; _cornerRadius = cornerRadius; self.layer.cornerRadius = cornerRadius; [self setNeedsLayout]; }
 - (void)setWashColor:(UIColor *)washColor { _washColor = washColor; self.washView.backgroundColor = washColor ?: UIColor.clearColor; }
 - (void)layoutSubviews {
@@ -219,13 +299,28 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     if (self.borderMask.path && CGRectEqualToRect(self.bounds, self.borderLayoutBounds) && self.cornerRadius == self.borderLayoutCornerRadius) return;
     self.borderLayoutBounds = self.bounds;
     self.borderLayoutCornerRadius = self.cornerRadius;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.sheenLayer.frame = self.bounds;
     self.borderGradient.frame = self.bounds;
-    CGRect pathRect = CGRectInset(self.bounds, 0.5, 0.5);
     self.borderMask.frame = self.bounds;
-    self.borderMask.path = [UIBezierPath bezierPathWithRoundedRect:pathRect cornerRadius:MAX(0, self.cornerRadius - 0.5)].CGPath;
+    self.borderMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds, 0.3, 0.3) cornerRadius:MAX(0, self.cornerRadius - 0.3)].CGPath;
+    [CATransaction commit];
 }
-- (void)updateBorderColors { self.borderGradient.colors = @[(id)RHTheme.edgeTopColor.CGColor, (id)RHTheme.edgeBottomColor.CGColor]; }
-- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection { [super traitCollectionDidChange:previousTraitCollection]; if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) { self.backgroundColor = RHTheme.cardColor; [self updateBorderColors]; } }
+- (void)updateGlassColors {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    BOOL solid = UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled();
+    self.backgroundColor = RHTheme.cardColor;
+    self.sheenLayer.hidden = solid;
+    self.sheenLayer.colors = @[(id)[UIColor colorWithWhite:1 alpha:dark ? 0.06 : 0.32].CGColor, (id)[UIColor colorWithWhite:1 alpha:dark ? 0.02 : 0.12].CGColor];
+    if (solid) {
+        UIColor *line = [[UIColor.labelColor resolvedColorWithTraitCollection:self.traitCollection] colorWithAlphaComponent:0.30];
+        self.borderGradient.colors = @[(id)line.CGColor, (id)line.CGColor];
+    } else {
+        self.borderGradient.colors = @[(id)[RHTheme.edgeTopColor resolvedColorWithTraitCollection:self.traitCollection].CGColor, (id)[RHTheme.edgeBottomColor resolvedColorWithTraitCollection:self.traitCollection].CGColor];
+    }
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection { [super traitCollectionDidChange:previousTraitCollection]; if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) [self updateGlassColors]; }
 @end
 
 @interface RHListCell ()
@@ -242,12 +337,26 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @property (nonatomic, strong) NSArray<NSLayoutConstraint *> *accessoryConstraints;
 @end
 
+@interface RHGroupedCell ()
+@property (nonatomic, strong) CAShapeLayer *rh_edgeLayer;
+@property (nonatomic) CGRect rh_edgeBounds;
+@property (nonatomic) NSInteger rh_edgePosition;
+@end
+
 @implementation RHGroupedCell
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
         self.selectionStyle = UITableViewCellSelectionStyleNone;
         self.layer.cornerCurve = kCACornerCurveContinuous;
+        self.layer.masksToBounds = YES;
+        _rh_edgeLayer = [CAShapeLayer layer];
+        _rh_edgeLayer.fillColor = UIColor.clearColor.CGColor;
+        _rh_edgeLayer.lineWidth = 0.6;
+        _rh_edgeLayer.zPosition = 20;
+        _rh_edgePosition = -1;
+        [self.layer addSublayer:_rh_edgeLayer];
+        [self rh_updateEdgeColor];
     }
     return self;
 }
@@ -268,12 +377,24 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     background.cornerRadius = 0;
     background.backgroundInsets = NSDirectionalEdgeInsetsZero;
     background.visualEffect = nil;
-    if (state.isHighlighted || state.isSelected) {
-        background.backgroundColor = [RHTheme.accentColor colorWithAlphaComponent:0.16];
-    } else {
-        background.backgroundColor = [RHTheme.cardColor colorWithAlphaComponent:1.0];
-    }
+    BOOL pressed = state.isHighlighted || state.isSelected;
+    background.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *t) {
+        if (UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled()) {
+            UIColor *solid = [UIColor.secondarySystemGroupedBackgroundColor resolvedColorWithTraitCollection:t];
+            return pressed ? [UIColor.systemFillColor resolvedColorWithTraitCollection:t] : solid;
+        }
+        BOOL dark = t.userInterfaceStyle == UIUserInterfaceStyleDark;
+        if (pressed) return dark ? [UIColor colorWithWhite:1 alpha:0.183] : [UIColor colorWithWhite:0.763 alpha:0.338];
+        return [UIColor colorWithWhite:1 alpha:dark ? 0.05 : 0.28];
+    }];
     self.backgroundConfiguration = background;
+}
+
+- (void)rh_updateEdgeColor {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    BOOL solid = UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled();
+    UIColor *color = solid ? [[UIColor.labelColor resolvedColorWithTraitCollection:self.traitCollection] colorWithAlphaComponent:0.30] : [UIColor colorWithWhite:1 alpha:dark ? 0.16 : 0.60];
+    self.rh_edgeLayer.strokeColor = color.CGColor;
 }
 
 - (void)layoutSubviews {
@@ -285,8 +406,26 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     CACornerMask corners = mask ?: (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
     if (self.layer.cornerRadius != radius) self.layer.cornerRadius = radius;
     if (self.layer.maskedCorners != corners) self.layer.maskedCorners = corners;
-    BOOL clips = mask != 0;
-    if (self.layer.masksToBounds != clips) self.layer.masksToBounds = clips;
+
+    NSInteger position = (self.rh_isFirstInSection ? 1 : 0) | (self.rh_isLastInSection ? 2 : 0);
+    if (position == self.rh_edgePosition && CGRectEqualToRect(self.bounds, self.rh_edgeBounds)) return;
+    self.rh_edgePosition = position;
+    self.rh_edgeBounds = self.bounds;
+    CGFloat r = RHTheme.cardCornerRadius;
+    CGFloat w = CGRectGetWidth(self.bounds), h = CGRectGetHeight(self.bounds);
+    CGFloat top = self.rh_isFirstInSection ? 0.3 : -2 * r;
+    CGFloat bottom = self.rh_isLastInSection ? h - 0.3 : h + 2 * r;
+    CGRect edgeRect = CGRectMake(0.3, top, MAX(0, w - 0.6), MAX(0, bottom - top));
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.rh_edgeLayer.frame = self.bounds;
+    self.rh_edgeLayer.path = [UIBezierPath bezierPathWithRoundedRect:edgeRect cornerRadius:MAX(0, r - 0.3)].CGPath;
+    [CATransaction commit];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) [self rh_updateEdgeColor];
 }
 
 @end
@@ -427,193 +566,6 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 - (void)layoutSubviews { [super layoutSubviews]; if (self.ringMask.path && CGRectEqualToRect(self.ringGradient.frame, self.bounds)) return; self.ringGradient.frame = self.bounds; CGFloat radius = MAX(0, MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) / 2 - 3); self.ringMask.frame = self.bounds; self.ringMask.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) radius:radius startAngle:-M_PI_2 endAngle:(M_PI * 3) / 2 clockwise:YES].CGPath; }
 @end
 
-typedef NS_ENUM(NSUInteger, RHLiquidGlassStyle) {
-    RHLiquidGlassStyleBar,
-    RHLiquidGlassStyleLens
-};
-
-static Class RHBackdropLayerClass(void) {
-    return NSClassFromString(@"CABackdropLayer");
-}
-
-static NSObject *RHMakeCAFilter(NSString *type) {
-    Class filterClass = NSClassFromString(@"CAFilter");
-    SEL selector = NSSelectorFromString(@"filterWithType:");
-    if (!filterClass || ![filterClass respondsToSelector:selector]) return nil;
-    id (*sendFilter)(id, SEL, id) = (id (*)(id, SEL, id))objc_msgSend;
-    return sendFilter(filterClass, selector, type);
-}
-
-static BOOL RHLiquidGlassAvailable(void) {
-    return RHBackdropLayerClass() != Nil && RHMakeCAFilter(@"colorSaturate") != nil && RHMakeCAFilter(@"gaussianBlur") != nil;
-}
-
-static BOOL RHLiquidGlassPrefersMaterial(void) {
-    return NSProcessInfo.processInfo.isLowPowerModeEnabled || UIAccessibilityIsReduceTransparencyEnabled();
-}
-
-@interface RHBackdropLayerView : UIView
-- (void)applyBlur:(CGFloat)blur saturation:(CGFloat)saturation brightness:(CGFloat)brightness;
-@end
-
-@implementation RHBackdropLayerView
-
-+ (Class)layerClass {
-    return RHBackdropLayerClass() ?: CALayer.class;
-}
-
-- (instancetype)initWithFrame:(CGRect)frame {
-    if ((self = [super initWithFrame:frame])) {
-        self.userInteractionEnabled = NO;
-        SEL scaleSelector = NSSelectorFromString(@"setScale:");
-        if ([self.layer respondsToSelector:scaleSelector]) [self.layer setValue:@0.5 forKey:@"scale"];
-        self.layer.rasterizationScale = 0.5;
-    }
-    return self;
-}
-
-- (void)applyBlur:(CGFloat)blur saturation:(CGFloat)saturation brightness:(CGFloat)brightness {
-    NSMutableArray<NSObject *> *filters = [NSMutableArray array];
-    NSObject *saturate = RHMakeCAFilter(@"colorSaturate");
-    if (saturate) {
-        [saturate setValue:@(saturation) forKey:@"inputAmount"];
-        [filters addObject:saturate];
-    }
-    if (brightness != 0) {
-        NSObject *brighten = RHMakeCAFilter(@"colorBrightness");
-        if (brighten) {
-            [brighten setValue:@(brightness) forKey:@"inputAmount"];
-            [filters addObject:brighten];
-        }
-    }
-    NSObject *gaussian = RHMakeCAFilter(@"gaussianBlur");
-    if (gaussian) {
-        [gaussian setValue:@(blur) forKey:@"inputRadius"];
-        [gaussian setValue:@YES forKey:@"inputNormalizeEdges"];
-        [filters addObject:gaussian];
-    }
-    [self.layer setValue:filters forKey:@"filters"];
-}
-
-@end
-
-@interface RHLiquidGlassView : UIView
-- (instancetype)initWithStyle:(RHLiquidGlassStyle)style;
-@end
-
-@interface RHLiquidGlassView ()
-@property (nonatomic) RHLiquidGlassStyle style;
-@property (nonatomic, strong) RHBackdropLayerView *backdropView;
-@property (nonatomic, strong) UIVisualEffectView *fallbackView;
-@property (nonatomic, strong) CALayer *fillLayer;
-@property (nonatomic, strong) CAGradientLayer *sheenLayer;
-@property (nonatomic, strong) CALayer *rimLayer;
-@end
-
-@implementation RHLiquidGlassView
-
-- (instancetype)initWithStyle:(RHLiquidGlassStyle)style {
-    if ((self = [super initWithFrame:CGRectZero])) {
-        _style = style;
-        self.userInteractionEnabled = NO;
-        self.clipsToBounds = YES;
-        self.layer.cornerCurve = kCACornerCurveContinuous;
-
-        _fillLayer = [CALayer layer];
-        [self.layer addSublayer:_fillLayer];
-        _sheenLayer = [CAGradientLayer layer];
-        _sheenLayer.startPoint = CGPointMake(0.5, 0);
-        _sheenLayer.endPoint = CGPointMake(0.5, 1);
-        _sheenLayer.locations = @[@0, @0.55];
-        [self.layer addSublayer:_sheenLayer];
-        _rimLayer = [CALayer layer];
-        _rimLayer.borderWidth = 1;
-        [self.layer addSublayer:_rimLayer];
-
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(glassSettingsChanged) name:NSProcessInfoPowerStateDidChangeNotification object:nil];
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(glassSettingsChanged) name:UIAccessibilityReduceTransparencyStatusDidChangeNotification object:nil];
-        [self rebuildGlass];
-    }
-    return self;
-}
-
-- (void)dealloc {
-    [NSNotificationCenter.defaultCenter removeObserver:self];
-}
-
-- (void)glassSettingsChanged {
-    dispatch_async(dispatch_get_main_queue(), ^{ [self rebuildGlass]; });
-}
-
-- (void)rebuildGlass {
-    [self.backdropView removeFromSuperview];
-    [self.fallbackView removeFromSuperview];
-    self.backdropView = nil;
-    self.fallbackView = nil;
-
-    if (RHLiquidGlassAvailable() && !RHLiquidGlassPrefersMaterial()) {
-        RHBackdropLayerView *backdrop = [[RHBackdropLayerView alloc] initWithFrame:self.bounds];
-        if (self.style == RHLiquidGlassStyleBar) {
-            [backdrop applyBlur:20 saturation:1.8 brightness:0];
-        } else {
-            [backdrop applyBlur:2 saturation:1.5 brightness:0.02];
-        }
-        backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        self.backdropView = backdrop;
-        [self insertSubview:backdrop atIndex:0];
-    } else {
-        UIBlurEffectStyle material = self.style == RHLiquidGlassStyleLens ? UIBlurEffectStyleSystemUltraThinMaterial : UIBlurEffectStyleSystemThinMaterial;
-        UIVisualEffectView *fallback = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:material]];
-        fallback.userInteractionEnabled = NO;
-        fallback.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        self.fallbackView = fallback;
-        [self insertSubview:fallback atIndex:0];
-    }
-    [self restyle];
-    [self setNeedsLayout];
-}
-
-- (void)restyle {
-    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    BOOL solid = self.backdropView == nil;
-    CGFloat washAlpha, shine, rimAlpha;
-    if (self.style == RHLiquidGlassStyleBar) {
-        washAlpha = dark ? 0.06 : (solid ? 0.30 : 0.42);
-        shine = dark ? 0.08 : 0.30;
-        rimAlpha = dark ? 0.16 : 0.75;
-    } else {
-        washAlpha = dark ? 0.14 : 0.62;
-        shine = dark ? 0.16 : 0.45;
-        rimAlpha = dark ? 0.28 : 0.90;
-    }
-    self.fillLayer.backgroundColor = [UIColor colorWithWhite:1 alpha:washAlpha].CGColor;
-    self.sheenLayer.colors = @[(id)[UIColor colorWithWhite:1 alpha:shine].CGColor,
-                               (id)[UIColor colorWithWhite:1 alpha:0].CGColor];
-    UIColor *rim = dark ? [UIColor colorWithWhite:1 alpha:rimAlpha] : [RHHexColor(0xD5DCF2) colorWithAlphaComponent:rimAlpha];
-    self.rimLayer.borderColor = rim.CGColor;
-}
-
-- (void)layoutSubviews {
-    [super layoutSubviews];
-    CGFloat radius = CGRectGetHeight(self.bounds) / 2;
-    self.layer.cornerRadius = radius;
-    self.fillLayer.frame = self.bounds;
-    self.sheenLayer.frame = self.bounds;
-    self.rimLayer.frame = self.bounds;
-    self.rimLayer.cornerRadius = radius;
-    CGFloat scale = UIScreen.mainScreen.scale;
-    self.rimLayer.borderWidth = (1.0 / scale) * (scale > 2 ? 2 : 1.5);
-    self.fallbackView.layer.cornerRadius = radius;
-    self.fallbackView.clipsToBounds = YES;
-}
-
-- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
-    [super traitCollectionDidChange:previousTraitCollection];
-    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) [self restyle];
-}
-
-@end
-
 @interface RHLiquidDockItem : UIView
 @property (nonatomic, strong) UIImageView *iconView;
 @property (nonatomic, strong) UILabel *titleLabel;
@@ -626,7 +578,7 @@ static BOOL RHLiquidGlassPrefersMaterial(void) {
 
 - (instancetype)initWithTabBarItem:(UITabBarItem *)tabBarItem {
     if ((self = [super initWithFrame:CGRectZero])) {
-        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightSemibold];
         UIImage *symbol = [tabBarItem.image imageByApplyingSymbolConfiguration:configuration];
         self.iconView = [[UIImageView alloc] initWithImage:[symbol imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]];
         self.iconView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -639,7 +591,7 @@ static BOOL RHLiquidGlassPrefersMaterial(void) {
         self.titleLabel.textAlignment = NSTextAlignmentCenter;
         self.titleLabel.adjustsFontForContentSizeCategory = NO;
 
-        UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[self.iconView, self.titleLabel]];
+        UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[self.iconView]];
         stack.translatesAutoresizingMaskIntoConstraints = NO;
         stack.axis = UILayoutConstraintAxisVertical;
         stack.spacing = 2;
@@ -660,7 +612,7 @@ static BOOL RHLiquidGlassPrefersMaterial(void) {
 }
 
 - (void)markOn:(BOOL)on selected:(BOOL)selected {
-    self.iconView.tintColor = on ? RHTheme.accentColor : RHTheme.secondaryTextColor;
+    self.iconView.tintColor = on ? RHTheme.accentColor : UIColor.secondaryLabelColor;
     self.titleLabel.textColor = on ? RHTheme.textColor : RHTheme.secondaryTextColor;
     self.accessibilityTraits = UIAccessibilityTraitButton | (selected ? UIAccessibilityTraitSelected : 0);
 }
@@ -672,10 +624,11 @@ static BOOL RHLiquidGlassPrefersMaterial(void) {
 
 @end
 
-static const CGFloat RHLiquidDockHeight = 64;
-static const CGFloat RHLiquidDockBottomGap = 6;
-static const CGFloat RHLiquidDockInset = 4;
-static const CGFloat RHLiquidDockOverlap = 8;
+static const CGFloat RHLiquidDockHeight = 56;
+static const CGFloat RHLiquidDockBottomGap = 4;
+static const CGFloat RHLiquidDockInset = 5;
+static const CGFloat RHLiquidDockOverlap = -4;
+static const CGFloat RHLiquidDockItemWidth = 64;
 
 @interface RHLiquidDock : UIView
 @property (nonatomic, copy) void (^onSelect)(NSUInteger index);
@@ -686,8 +639,8 @@ static const CGFloat RHLiquidDockOverlap = 8;
 
 @interface RHLiquidDock ()
 @property (nonatomic) NSUInteger selectedIndex;
-@property (nonatomic, strong) RHLiquidGlassView *glassView;
-@property (nonatomic, strong) RHLiquidGlassView *lensView;
+@property (nonatomic, strong) RHGlassView *glassView;
+@property (nonatomic, strong) UIView *lensView;
 @property (nonatomic, strong) NSMutableArray<RHLiquidDockItem *> *items;
 @property (nonatomic, strong) UISelectionFeedbackGenerator *selectionFeedback;
 @property (nonatomic, strong) UITouch *trackingTouch;
@@ -710,19 +663,20 @@ static const CGFloat RHLiquidDockOverlap = 8;
         self.translatesAutoresizingMaskIntoConstraints = NO;
         self.multipleTouchEnabled = NO;
         self.backgroundColor = UIColor.clearColor;
-        self.layer.cornerCurve = kCACornerCurveContinuous;
-        self.layer.shadowColor = UIColor.blackColor.CGColor;
-        self.layer.shadowRadius = 16;
-        self.layer.shadowOffset = CGSizeMake(0, 6);
         self.items = [NSMutableArray array];
         self.selectionFeedback = [UISelectionFeedbackGenerator new];
         self.selectedIndex = selectedIndex;
 
-        self.glassView = [[RHLiquidGlassView alloc] initWithStyle:RHLiquidGlassStyleBar];
+        self.glassView = [[RHGlassView alloc] initWithLevel:RHGlassLevelFloating];
+        self.glassView.cornerRadius = -1;
+        self.glassView.userInteractionEnabled = NO;
         self.glassView.frame = self.bounds;
         self.glassView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [self addSubview:self.glassView];
-        self.lensView = [[RHLiquidGlassView alloc] initWithStyle:RHLiquidGlassStyleLens];
+        self.lensView = [UIView new];
+        self.lensView.userInteractionEnabled = NO;
+        self.lensView.backgroundColor = RHTheme.accentFillColor;
+        self.lensView.layer.cornerCurve = kCACornerCurveContinuous;
         [self addSubview:self.lensView];
         for (NSUInteger index = 0; index < tabBarItems.count; index++) {
             RHLiquidDockItem *item = [[RHLiquidDockItem alloc] initWithTabBarItem:tabBarItems[index]];
@@ -775,12 +729,10 @@ static const CGFloat RHLiquidDockOverlap = 8;
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    self.layer.cornerRadius = CGRectGetHeight(self.bounds) / 2;
-    self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:CGRectGetHeight(self.bounds) / 2].CGPath;
-    self.layer.shadowOpacity = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.30 : 0.12;
     self.glassView.frame = self.bounds;
 
     CGSize size = self.lensSize;
+    self.lensView.layer.cornerRadius = size.height / 2;
     for (NSUInteger index = 0; index < self.items.count; index++) {
         RHLiquidDockItem *item = self.items[index];
         item.bounds = CGRectMake(0, 0, self.step, size.height);
@@ -1014,14 +966,16 @@ static const CGFloat RHLiquidDockOverlap = 8;
     [self.view addSubview:self.liquidDock];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    self.dockWidthConstraint = [self.liquidDock.widthAnchor constraintLessThanOrEqualToAnchor:safe.widthAnchor constant:-48];
-    self.dockPreferredWidthConstraint = [self.liquidDock.widthAnchor constraintEqualToAnchor:safe.widthAnchor constant:-48];
+    NSUInteger count = MAX((NSUInteger)1, self.viewControllers.count);
+    CGFloat compactWidth = RHLiquidDockInset * 2 + count * RHLiquidDockItemWidth + (count - 1) * (-RHLiquidDockOverlap);
+    self.dockWidthConstraint = [self.liquidDock.widthAnchor constraintLessThanOrEqualToAnchor:safe.widthAnchor constant:-36];
+    self.dockPreferredWidthConstraint = [self.liquidDock.widthAnchor constraintEqualToConstant:compactWidth];
     self.dockPreferredWidthConstraint.priority = UILayoutPriorityDefaultHigh;
     self.dockBottomConstraint = [self.liquidDock.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-RHLiquidDockBottomGap];
     [NSLayoutConstraint activateConstraints:@[
         [self.liquidDock.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         self.dockWidthConstraint,
-        [self.liquidDock.widthAnchor constraintLessThanOrEqualToConstant:420],
+        [self.liquidDock.widthAnchor constraintLessThanOrEqualToConstant:540],
         self.dockPreferredWidthConstraint,
         [self.liquidDock.heightAnchor constraintEqualToConstant:RHLiquidDockHeight],
         self.dockBottomConstraint

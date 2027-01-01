@@ -125,9 +125,7 @@ NSString *const RHDetectionDidChangeNotification = @"RHDetectionDidChangeNotific
 
 + (void)showMessage:(NSString*)msg title:(NSString*)title {
     dispatch_async(dispatch_get_main_queue(), ^{
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:msg preferredStyle:UIAlertControllerStyleAlert]; //may crash if on non-main thread
-        [alert addAction:[UIAlertAction actionWithTitle:Localized(@"Got It") style:UIAlertActionStyleDefault handler:nil]];
-        [self showAlert:alert];
+        [RHGlassDialog showAlertWithTitle:title message:msg actions:@[[RHGlassAction actionWithTitle:Localized(@"Got It") style:RHGlassActionStyleDefault handler:nil]]];
     });
 }
 

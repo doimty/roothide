@@ -251,7 +251,7 @@
     NSDictionary* settings = [AppDelegate getDefaultsForKey:@"settings"];
     if([item[@"type"] isEqualToString:@"switch"]) {
         UISwitch *theSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
-        theSwitch.onTintColor = RHTheme.accentFillColor;
+        theSwitch.onTintColor = RHTheme.accentColor;
         if(item[@"status"])
             [theSwitch setOn:[item[@"status"] boolValue] ];
         else
@@ -330,10 +330,14 @@
         if(canOpen) {
             [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
         } else {
-            UIAlertController *alert = [UIAlertController alertControllerWithTitle:Localized(@"URL") message:item[@"url"] preferredStyle:UIAlertControllerStyleAlert];
-            
-            [alert addAction:[UIAlertAction actionWithTitle:Localized(@"Got It") style:UIAlertActionStyleDefault handler:nil]];
-            [self.navigationController presentViewController:alert animated:YES completion:nil];
+            NSString *urlString = item[@"url"];
+            [RHGlassDialog showAlertWithTitle:Localized(@"URL") message:urlString actions:@[
+                [RHGlassAction actionWithTitle:Localized(@"Copy Link") style:RHGlassActionStyleDefault handler:^{
+                    UIPasteboard.generalPasteboard.string = urlString;
+                    [RHGlassToast show:Localized(@"Copied")];
+                }],
+                [RHGlassAction actionWithTitle:Localized(@"Got It") style:RHGlassActionStyleCancel handler:nil]
+            ]];
         }
     }
 }

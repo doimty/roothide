@@ -3,38 +3,46 @@
 ObjC + UIKit，部署目标 iOS 15.0（设备 iOS 15.1.1 arm64e）。不用 SwiftUI，不用 iOS 16+ API（如需要须 `@available` 判断并有 iOS 15 回退）。
 **不用等宽字体**（路径、标识符、数字都用系统字体）。所有颜色有浅色/深色两套，跟随系统。
 
-## 颜色（RHTheme）
-十六进制，左浅右深：
-- base 页面底：#F3F4F8 / #0E1116
-- card 卡片：#FFFFFF / rgba(32,38,50,0.58)
-- text：#141A26 / #EEF1F6；secondary：#566072 / #9AA3B2；tertiary：#646D80 / #7A8394
-- accent（文字/图标）：#3F4BC4 / #A3ADFF；accentFill（按钮/开关，白字）：#4450D6 / #4F5BF0
-- warning：#8F5600 / #F2C066；warningWash：rgba(196,130,20,0.10) / rgba(242,192,102,0.10)
-- danger：#B3261E / #FF7D6E；ok：#1E8E5A / #5EE0A8
-- separator：#E3E6EE / white 7%；field（搜索框/未选开关）：rgba(30,40,80,0.06) / white 6%
-- 卡片描边：顶部 → 底部渐变发丝线，浅 rgba(40,50,90,0.12→0.06)，深 white 11% → 4%
-- 彩虹（取自应用图标）：#5BE37D #F5E35B #F0524F #E24FE8 #5165F0
+## 规范来源
+2027-01 起按 ios-glass-ui（SubStore / AudioBoost 同款）重做，数值以其 tokens.md 为准；本 App 是 ObjC + UIKit，所以把规范移植成 `RHTheme`（颜色、背景、卡片、cell、底栏）+ `RHGlassKit`（四档玻璃、菜单、弹窗、Toast）。
 
-## 背景
-RHBackdropView：base 底色 + 三团模糊光晕（左上绿 #5BE37D 深 13%/浅 16%，右中蓝 #5165F0 12%/10%，右下品红 #E24FE8 12%/10%），用径向渐变 CAGradientLayer(type radial) 画，静态不动。三个 tab 页的 tableView.backgroundView 用它。
+## 颜色（左浅右深）
+- accent 主题蓝：#0755AF / #88BFFF（可点文字、图标、开关、勾选框、选中项）；accentFill：#E1EEFD / #203B57（底栏选中胶囊、图标底）；onAccent：#FFFFFF / #0B1A2E（实心主题蓝按钮上的字）。
+- 文字用系统 label / secondaryLabel / tertiaryLabel；分隔线系统 separator；inputFill 黑 5% / 22%。
+- 危险 rgb(255,107,99)；warning #8F5600 / #F2C066；ok #1E8E5A / #5EE0A8。
+- 配色暂按 ios-glass-ui 固定主题蓝（未跟随新年图标取色），待 Oren 定。
+
+## 背景 RHBackdropView
+三色轴向渐变 (0.13,0)→(0.85,1)，locations 0/0.54/1；径向光晕外扩宽 22% 高 16%，(0.48,0.43)→(1,0.96)，中间色 ×0.72→0。浅 #ECF4FF #A8C8ED #C7C8F1，深 #070C15 #193757 #24284E。6 秒往返漂移（base → (0.88,0.38)/(0.18,0.94)，glow → (0.64,0.68)/(1.08,1.11)）；减弱动态效果、App 进后台、不在窗口时停。三个 tab 的 tableView.backgroundView 用它。
+
+## 玻璃四档（RHGlassView）
+- card：白 0.05 / 0.28，不模糊，白渐变 0.06→0.02 / 0.32→0.12，0.6pt 白渐变描边 0.30→0.06 / 0.85→0.30，无阴影。RHCardView、分组 cell 都走这档。
+- floating：ultraThinMaterial + 白渐变 0.10→0.03 / 0.45→0.18 + 描边，阴影黑 0.22 / 0.10 r14 y8。底栏、提示框、底部确认框、Toast。
+- elevated：ultraThinMaterial + 白渐变 0.06→0.02 / 0.32→0.12，阴影黑 0.40 / 0.18 r24 y12。玻璃菜单。
+- light：白 0.10 / 0.55，0.6pt 白 0.22 / 0.80 描边。
+- 降低透明度 / 增强对比度：全部改 secondarySystemGroupedBackground 实底 + label 0.30 描边。
+- iOS 26 起 floating / elevated 运行时取 UIGlassEffect（NSClassFromString，旧 SDK 照编）；card / light 不套系统玻璃。
 
 ## 组件
-- RHCardView：圆角 24（circular corner），card 填充 + 渐变发丝描边层；无阴影（浅色可 0 1 2 rgba(20,30,60,0.04)）。
-- 表格分组行：insetGrouped，用 card 背景，组首尾圆角 24，中间行无圆角，分隔线 separator，左缩进对齐文字。
-- 行图标瓦片：30pt 圆角 9，颜色 16% 底 + 同色 SF Symbol（semibold，约 14pt）。App 图标 38pt 圆角 9。
-- 主按钮：高 50，胶囊，accentFill，白字 17 semibold。
-- 进度环 RHRingView：彩虹 conic 渐变环（线宽 6），中间数字 20 bold + 11 号单位。
-- 节标题：13 semibold secondary，左缩进 6。
-- 底部 tab bar：浮动玻璃感（UITabBarAppearance 用 card 色 + blur 背景，选中 accent，未选 tertiary）。iOS 15 做不了真浮动胶囊就用全宽毛玻璃，别为此写自定义 tab bar。
-- 导航栏：大标题 34 bold，滚动前透明，滚动后默认毛玻璃。
-- 字体：正文 17，副标题 13–15，最小 11；用 UIFontMetrics 支持动态字体。触控目标 ≥44pt。
+- 分组 cell（RHGroupedCell）：卡片圆角 26 continuous，组首尾圆角、中间直角，每个 cell 自画描边段拼成整组的 0.6pt 描边；按压态预混色（浅 白0.763@0.338 / 深 白@0.183 ≈ card 上叠 primary 0.08/0.14）。
+- 行图标：App 图标 r10 continuous；设置瓦片 30pt r≈8（size×0.27），颜色 16% 底 + 同色 SF Symbol。
+- 底栏（RHFloatingTabBarController）：只图标的 floating 胶囊，内边距 5、项宽 64、项高 46、项距 4，离安全区底 4；选中项 accentFill 胶囊（可拖动镜片，保留 MntKit 式拖动/回弹）+ accent 图标。
+- 导航栏：保留大标题 34 bold；顶部透明，内容滚到下面后 ultraThinMaterial 毛玻璃，无分隔线。黑名单用系统搜索栏。
+- 菜单（RHGlassMenu）：宽 262、elevated、r30、上下 8；项高 ≥46、图标列 22 + 间距 14；按下 primary 0.08/0.14 r18 高亮；遮罩黑 0.12；离屏 12、离按钮 8；spring 从 0.6 缩放，锚点在按钮那一角；松手先执行动作 0.12s 后关。
+- 居中提示框（RHGlassDialog alert）：最大宽 300、r32、floating，内边距 20/24/16；两个按钮横排（间距 10），其他竖排；按钮胶囊高 48，底 primary 0.07/0.12；遮罩黑 0.28；spring 从 1.12 缩小。
+- 底部确认框（RHGlassDialog confirm）：最大宽 500、r34、内边距 16、左右外 10、离底 8；按钮胶囊高 50 间距 8，危险红字、取消普通字；点遮罩等于取消；从下方 420 滑入。
+- 进度框（RHGlassDialog progress）：代替「扫描中 / 清理中」系统 alert，标题可改。
+- Toast（RHGlassToast）：floating 胶囊，上下 7 左右 12，屏高 32% 处，2 秒后淡出。
+- 不用系统 UIAlertController / UIMenu / contextMenu。var 清理长按行 → 玻璃菜单（在 Filza 中打开 / 复制路径 / 选中）；黑名单长按 App → 底部确认框「清除应用数据」；复制后 Toast「已复制」。
+- 进度环 RHRingView：彩虹 conic 渐变环保留（取自图标）。
+- 字体：正文 17，副标题 13–15，最小 11；UIFontMetrics 动态字体；不用等宽字体。触控 ≥44pt。
 
 ## 风险警告：不再用弹窗（Dome 2026-12-14「改成别的方式 不要用弹窗」）
 - AppDelegate 里所有 `showDetectionWarning:`（旧无根 preboot、未知 bindfs 挂载、SSH 22/2222、Dropbear、Frida、VPN/代理）改为向 `RHDetectionCenter`（单例）添加一条 `{title, detail}`，发通知 `RHDetectionDidChangeNotification`。检测逻辑和 `RootUserRemountPreboot()` 等副作用全部保留。
 - 黑名单页 tableHeaderView 显示「越狱痕迹提示卡」：warningWash 叠在 card 上，左侧 30pt 警告瓦片「!」，标题「检测到 N 项越狱痕迹」，副标题「部分 App 可能检测到越狱 · 点按查看」；点按展开列出每条（黄点 + 标题 + 13 号 detail），底部「本次不再提示」；右上 ✕ 关闭（本次启动内隐藏）。没有条目时不显示。
 - 设置页新增开关「越狱痕迹检测」（key `detectionCardEnabled`，默认开，存 RootHideConfig.plist），关掉时不显示提示卡（检测照跑）。
 - 黑名单 spinlock 警告（iOS15 A12+）不再弹窗：改为黑名单列表底部 footer 说明文字（13 号 secondary，前面 warning 色「!」），只在原来会弹的条件成立时显示。
-- 非风险的弹窗（未知 preboot 错误、清理结果、环境提示、Clear App Data 确认）本轮不动。
+- 非风险的提示（未知 preboot 错误、环境提示）走玻璃提示框；清理完成改 Toast；Clear App Data 确认走底部确认框。
 
 ## 新增字符串
 en.lproj、zh_CN.lproj、zh_TW.lproj 的 Localizable.strings 都要加；其他语言可缺省回落英文。
