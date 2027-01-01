@@ -275,6 +275,12 @@ bool isRemovableBundlePath(const char* path);
                            withHorizontalFittingPriority:UILayoutPriorityRequired
                                  verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
     container.frame = CGRectMake(0, 0, width, ceil(height));
+    UIView *previous = self.tableView.tableHeaderView;
+    if (previous && previous != container) [previous removeFromSuperview];
+    for (UIView *view in self.tableView.subviews) {
+        if (view != container && [view.accessibilityIdentifier isEqualToString:@"RHBlacklistHeader"]) [view removeFromSuperview];
+    }
+    container.accessibilityIdentifier = @"RHBlacklistHeader";
     self.tableView.tableHeaderView = container;
 }
 
