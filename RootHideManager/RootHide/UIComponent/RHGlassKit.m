@@ -317,6 +317,8 @@ static UIVisualEffect *RHGKSystemGlassEffect(BOOL interactive) {
         self.translatesAutoresizingMaskIntoConstraints = NO;
         self.layer.cornerCurve = kCACornerCurveContinuous;
         self.layer.cornerRadius = height / 2;
+        [self.heightAnchor constraintEqualToConstant:height].active = YES;
+        [self setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
         self.backgroundColor = RHGKDynamic([UIColor colorWithWhite:0 alpha:0.07], [UIColor colorWithWhite:1 alpha:0.12]);
         _titleLabel = [UILabel new];
         _titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -735,6 +737,9 @@ static NSMutableSet<RHGlassDialog *> *RHGKLiveDialogs(void) {
         preferred,
         [self.panel.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:12]
     ]];
+    NSLayoutConstraint *compact = [self.panel.heightAnchor constraintEqualToConstant:0];
+    compact.priority = UILayoutPriorityFittingSizeLevel;
+    [constraints addObject:compact];
     if (self.kind == RHGlassDialogKindProgress) [constraints addObject:[self.panel.widthAnchor constraintGreaterThanOrEqualToConstant:160]];
     if (confirm) [constraints addObject:[self.panel.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8]];
     else [constraints addObject:[self.panel.centerYAnchor constraintEqualToAnchor:host.centerYAnchor]];

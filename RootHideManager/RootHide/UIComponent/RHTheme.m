@@ -100,10 +100,12 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     UISearchTextField *field = searchBar.searchTextField;
     RHGlassView *glass = objc_getAssociatedObject(field, @selector(styleSearchBar:));
     if (!glass) {
-        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1, 1)];
-        UIImage *transparent = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
-            CGContextClearRect(context.CGContext, CGRectMake(0, 0, 1, 1));
-        }];
+        UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+        format.opaque = NO;
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(36, 36) format:format];
+        UIImage *transparent = [[renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+            CGContextClearRect(context.CGContext, CGRectMake(0, 0, 36, 36));
+        }] resizableImageWithCapInsets:UIEdgeInsetsMake(17, 17, 17, 17)];
         [searchBar setSearchFieldBackgroundImage:transparent forState:UIControlStateNormal];
         glass = [[RHGlassView alloc] initWithLevel:RHGlassLevelLight];
         glass.cornerRadius = 18;
@@ -539,6 +541,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     CACornerMask corners = mask ?: (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
     if (self.layer.cornerRadius != radius) self.layer.cornerRadius = radius;
     if (self.layer.maskedCorners != corners) self.layer.maskedCorners = corners;
+    if (!self.layer.masksToBounds) self.layer.masksToBounds = YES;
 
     NSInteger position = (self.rh_isFirstInSection ? 1 : 0) | (self.rh_isLastInSection ? 2 : 0);
     if (position == self.rh_edgePosition && CGRectEqualToRect(self.bounds, self.rh_edgeBounds)) return;
@@ -546,13 +549,37 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.rh_edgeBounds = self.bounds;
     CGFloat r = RHTheme.cardCornerRadius;
     CGFloat w = CGRectGetWidth(self.bounds), h = CGRectGetHeight(self.bounds);
-    CGFloat top = self.rh_isFirstInSection ? 0.3 : -2 * r;
-    CGFloat bottom = self.rh_isLastInSection ? h - 0.3 : h + 2 * r;
-    CGRect edgeRect = CGRectMake(0.3, top, MAX(0, w - 0.6), MAX(0, bottom - top));
+    CGFloat inset = 0.3;
+    CGFloat cr = MIN(MAX(0, r - inset), MAX(0, MIN(w, h) / 2 - inset));
+    CGFloat minX = inset, maxX = w - inset, minY = inset, maxY = h - inset;
+    UIBezierPath *edge = [UIBezierPath bezierPath];
+    BOOL first = self.rh_isFirstInSection, last = self.rh_isLastInSection;
+    if (first && last) {
+        edge = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(minX, minY, MAX(0, maxX - minX), MAX(0, maxY - minY)) cornerRadius:cr];
+    } else if (first) {
+        [edge moveToPoint:CGPointMake(minX, h)];
+        [edge addLineToPoint:CGPointMake(minX, minY + cr)];
+        [edge addArcWithCenter:CGPointMake(minX + cr, minY + cr) radius:cr startAngle:M_PI endAngle:1.5 * M_PI clockwise:YES];
+        [edge addLineToPoint:CGPointMake(maxX - cr, minY)];
+        [edge addArcWithCenter:CGPointMake(maxX - cr, minY + cr) radius:cr startAngle:1.5 * M_PI endAngle:0 clockwise:YES];
+        [edge addLineToPoint:CGPointMake(maxX, h)];
+    } else if (last) {
+        [edge moveToPoint:CGPointMake(minX, 0)];
+        [edge addLineToPoint:CGPointMake(minX, maxY - cr)];
+        [edge addArcWithCenter:CGPointMake(minX + cr, maxY - cr) radius:cr startAngle:M_PI endAngle:0.5 * M_PI clockwise:NO];
+        [edge addLineToPoint:CGPointMake(maxX - cr, maxY)];
+        [edge addArcWithCenter:CGPointMake(maxX - cr, maxY - cr) radius:cr startAngle:0.5 * M_PI endAngle:0 clockwise:NO];
+        [edge addLineToPoint:CGPointMake(maxX, 0)];
+    } else {
+        [edge moveToPoint:CGPointMake(minX, 0)];
+        [edge addLineToPoint:CGPointMake(minX, h)];
+        [edge moveToPoint:CGPointMake(maxX, 0)];
+        [edge addLineToPoint:CGPointMake(maxX, h)];
+    }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     self.rh_edgeLayer.frame = self.bounds;
-    self.rh_edgeLayer.path = [UIBezierPath bezierPathWithRoundedRect:edgeRect cornerRadius:MAX(0, r - 0.3)].CGPath;
+    self.rh_edgeLayer.path = edge.CGPath;
     [CATransaction commit];
 }
 
