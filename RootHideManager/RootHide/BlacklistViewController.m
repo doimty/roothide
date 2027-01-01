@@ -134,7 +134,7 @@ bool isRemovableBundlePath(const char* path);
     [NSLayoutConstraint activateConstraints:@[
         [self.pageSubtitle.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [self.pageSubtitle.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [self.pageSubtitle.topAnchor constraintEqualToAnchor:container.topAnchor]
+        [self.pageSubtitle.topAnchor constraintEqualToAnchor:container.topAnchor constant:6]
     ]];
     [self refreshAppSubtitle];
     if (![RHDetectionCenter cardEnabled] || center.dismissedThisLaunch || items.count == 0) {

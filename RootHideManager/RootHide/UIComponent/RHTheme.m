@@ -106,7 +106,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
         }];
         [searchBar setSearchFieldBackgroundImage:transparent forState:UIControlStateNormal];
         glass = [[RHGlassView alloc] initWithLevel:RHGlassLevelLight];
-        glass.cornerRadius = 20;
+        glass.cornerRadius = 18;
         glass.userInteractionEnabled = NO;
         glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [field insertSubview:glass atIndex:0];
@@ -115,7 +115,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
         searchBar.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, self.insetGroupedHorizontalInset, 0, self.insetGroupedHorizontalInset);
         searchBar.tintColor = self.accentColor;
         field.backgroundColor = UIColor.clearColor;
-        field.layer.cornerRadius = 20;
+        field.layer.cornerRadius = 18;
         field.layer.cornerCurve = kCACornerCurveContinuous;
         field.clipsToBounds = YES;
         field.textColor = self.textColor;
@@ -125,19 +125,15 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
             UIImageView *icon = (UIImageView *)field.leftView;
             icon.image = [icon.image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         }
-        field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:searchBar.placeholder ?: @"" attributes:@{NSForegroundColorAttributeName:self.secondaryTextColor}];
     }
-    if (field.superview && CGRectGetWidth(searchBar.bounds) > 0 && CGRectGetWidth(field.bounds) > 0) {
-        CGRect rect = [field convertRect:field.bounds toView:searchBar];
-        CGFloat left = self.insetGroupedHorizontalInset;
-        CGFloat right = CGRectGetWidth(searchBar.bounds) - self.insetGroupedHorizontalInset;
-        if (searchBar.showsCancelButton) {
-            if (searchBar.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) left = CGRectGetMinX(rect);
-            else right = CGRectGetMaxX(rect);
-        }
-        rect = CGRectMake(left, CGRectGetMidY(rect) - 20, MAX(0, right - left), 40);
-        CGRect frame = [searchBar convertRect:rect toView:field.superview];
-        if (!CGRectEqualToRect(field.frame, frame)) field.frame = frame;
+    NSString *placeholder = searchBar.placeholder ?: @"";
+    if (![field.attributedPlaceholder.string isEqualToString:placeholder] || !field.attributedPlaceholder.length) {
+        field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:placeholder attributes:@{NSForegroundColorAttributeName:self.secondaryTextColor}];
+    }
+    CGFloat radius = CGRectGetHeight(field.bounds) / 2.0;
+    if (radius > 0 && fabs(field.layer.cornerRadius - radius) > 0.5) {
+        field.layer.cornerRadius = radius;
+        glass.cornerRadius = radius;
     }
     if (!CGRectEqualToRect(glass.frame, field.bounds)) glass.frame = field.bounds;
 }

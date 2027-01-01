@@ -57,9 +57,9 @@ ObjC + UIKit，部署目标 iOS 15.0（设备 iOS 15.1.1 arm64e）。不用 Swif
 en.lproj、zh_CN.lproj、zh_TW.lproj 的 Localizable.strings 都要加；其他语言可缺省回落英文。
 
 ## 搜索栏、副标题与文字对比度（2027-01-01）
-- 黑名单继续使用系统 UISearchController，以 RHTheme 的 `+styleSearchBar:` 统一搜索样式；页面与搜索控制器布局完成后校正输入框，高 40、圆角 20 continuous，左右与页面 18 对齐，搜索时保留系统取消按钮空间。不调整 searchBackgroundPositionAdjustment。
+- 黑名单继续使用系统 UISearchController，以 RHTheme 的 `+styleSearchBar:` 统一搜索样式；页面与搜索控制器布局完成后不改系统输入框的尺寸和位置（系统高 36），只把圆角设为高度一半成胶囊；左右由导航栏 layoutMargins 18 对齐。不调整 searchBackgroundPositionAdjustment。
 - 搜索框用透明图片去掉系统灰底，输入框背景清空，底部添加 RHGlassView 的 light 档：浅色白 0.55 / 深色白 0.10，0.6pt 描边浅色白 0.80 / 深色白 0.22。复用 RHGlassView 的 traitCollectionDidChange 更新图层颜色，以及降低透明度 / 增强对比度的实底回退。放大镜、占位字用 secondaryTextColor，输入字用 textColor，光标和取消按钮用 accentColor。
-- 黑名单与 var 清理在 tableHeaderView 最顶部增加一行副标题，放在越狱痕迹卡 / hero 卡之上，整行左缘 18，卡片与副标题间距 12；13pt 常规、secondaryTextColor，前置 11pt SF Symbol（黑名单 shield.lefthalf.filled、var 清理 clock）。副标题随列表滚出，不修改大标题和大标题间距，不占用系统搜索栏；设置页不加。
+- 黑名单与 var 清理在 tableHeaderView 最顶部增加一行副标题，放在越狱痕迹卡 / hero 卡之上，整行左缘 18，卡片与副标题间距 12；13pt 常规、secondaryTextColor，前置 11pt SF Symbol（黑名单 shield.lefthalf.filled、var 清理 clock）。黑名单的副标题在系统搜索栏下方（iOS 26 之前大标题下不能插自定义行），距搜索栏 6；var 清理没有搜索栏，直接在大标题下。副标题随列表滚出，不修改大标题和大标题间距，不占用系统搜索栏；设置页不加。
 - 黑名单副标题为「N 个应用 · M 个已加入」，总数来自未筛选的应用列表，加入数与列表开关状态一致；加载完成、开关切换、返回页面时更新，搜索不改变总数。没有越狱痕迹卡时仍显示副标题。
 - var 清理在初次扫描、下拉 / 前台刷新、清理后重扫完成时记录本次会话的扫描时间，完成和页面出现时刷新：不足 1 分钟「上次扫描：刚刚」，不足 1 小时「上次扫描：N 分钟前」，其余用本地时区 HH:mm；首次扫描完成前显示「上次扫描：尚未扫描」。
 - 越狱痕迹提示卡恢复普通 card 档玻璃，取消旧规范中的整卡 warningWash；左侧 30×30 瓦片改系统橙，标题用 textColor。warningWashColor 已无调用并删除。
