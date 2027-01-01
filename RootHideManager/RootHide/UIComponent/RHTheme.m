@@ -385,7 +385,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 @interface RHCardView ()
 @property (nonatomic, strong) CAGradientLayer *sheenLayer;
 @property (nonatomic, strong) CAGradientLayer *borderGradient;
-@property (nonatomic, strong) CAShapeLayer *borderMask;
+@property (nonatomic, strong) CALayer *borderMask;
 @property (nonatomic, strong) UIView *washView;
 @property (nonatomic) CGRect borderLayoutBounds;
 @property (nonatomic) CGFloat borderLayoutCornerRadius;
@@ -412,10 +412,10 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.borderGradient = [CAGradientLayer layer];
     self.borderGradient.startPoint = CGPointMake(0.5, 0);
     self.borderGradient.endPoint = CGPointMake(0.5, 1);
-    self.borderMask = [CAShapeLayer layer];
-    self.borderMask.fillColor = UIColor.clearColor.CGColor;
-    self.borderMask.strokeColor = UIColor.blackColor.CGColor;
-    self.borderMask.lineWidth = 0.6;
+    self.borderMask = [CALayer layer];
+    self.borderMask.borderColor = UIColor.blackColor.CGColor;
+    self.borderMask.borderWidth = 0.6;
+    self.borderMask.cornerCurve = kCACornerCurveContinuous;
     self.borderGradient.zPosition = 10;
     self.borderGradient.mask = self.borderMask;
     [self.layer addSublayer:self.borderGradient];
@@ -439,7 +439,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     self.sheenLayer.frame = self.bounds;
     self.borderGradient.frame = self.bounds;
     self.borderMask.frame = self.bounds;
-    self.borderMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds, 0.3, 0.3) cornerRadius:MAX(0, self.cornerRadius - 0.3)].CGPath;
+    self.borderMask.cornerRadius = self.cornerRadius;
     [CATransaction commit];
 }
 - (void)updateGlassColors {
@@ -558,7 +558,7 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     UIBezierPath *edge = [UIBezierPath bezierPath];
     BOOL first = self.rh_isFirstInSection, last = self.rh_isLastInSection;
     if (first && last) {
-        edge = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(minX, minY, MAX(0, maxX - minX), MAX(0, maxY - minY)) cornerRadius:cr];
+        edge = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(minX, minY, MAX(0, maxX - minX), MAX(0, maxY - minY)) byRoundingCorners:UIRectCornerAllCorners cornerRadii:CGSizeMake(cr, cr)];
     } else if (first) {
         [edge moveToPoint:CGPointMake(minX, h)];
         [edge addLineToPoint:CGPointMake(minX, minY + cr)];

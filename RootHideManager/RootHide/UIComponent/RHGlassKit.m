@@ -61,7 +61,7 @@ static UIVisualEffect *RHGKSystemGlassEffect(BOOL interactive) {
 @property (nonatomic, strong) CALayer *fillLayer;
 @property (nonatomic, strong) CAGradientLayer *sheenLayer;
 @property (nonatomic, strong) CAGradientLayer *strokeLayer;
-@property (nonatomic, strong) CAShapeLayer *strokeMask;
+@property (nonatomic, strong) CALayer *strokeMask;
 @property (nonatomic, strong, readwrite) UIView *contentView;
 @property (nonatomic) BOOL usesSystemGlass;
 @end
@@ -89,10 +89,10 @@ static UIVisualEffect *RHGKSystemGlassEffect(BOOL interactive) {
         _strokeLayer = [CAGradientLayer layer];
         _strokeLayer.startPoint = CGPointMake(0.5, 0);
         _strokeLayer.endPoint = CGPointMake(0.5, 1);
-        _strokeMask = [CAShapeLayer layer];
-        _strokeMask.fillColor = UIColor.clearColor.CGColor;
-        _strokeMask.strokeColor = UIColor.blackColor.CGColor;
-        _strokeMask.lineWidth = 0.6;
+        _strokeMask = [CALayer layer];
+        _strokeMask.borderColor = UIColor.blackColor.CGColor;
+        _strokeMask.borderWidth = 0.6;
+        _strokeMask.cornerCurve = kCACornerCurveContinuous;
         _strokeLayer.mask = _strokeMask;
 
         _contentView = [[UIView alloc] initWithFrame:self.bounds];
@@ -239,8 +239,8 @@ static UIVisualEffect *RHGKSystemGlassEffect(BOOL interactive) {
     self.sheenLayer.frame = self.bounds;
     self.strokeLayer.frame = self.bounds;
     self.strokeMask.frame = self.bounds;
-    self.strokeMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds, 0.3, 0.3) cornerRadius:MAX(0, radius - 0.3)].CGPath;
-    if (self.layer.shadowOpacity > 0) self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:radius].CGPath;
+    self.strokeMask.cornerRadius = radius;
+    self.layer.shadowPath = (self.layer.shadowOpacity > 0 && self.cornerRadius < 0) ? [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:radius].CGPath : NULL;
     [CATransaction commit];
 }
 
