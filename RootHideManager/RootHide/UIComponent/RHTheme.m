@@ -428,11 +428,12 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 - (void)setWashColor:(UIColor *)washColor { _washColor = washColor; self.washView.backgroundColor = washColor ?: UIColor.clearColor; }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    if (self.borderMask.path && CGRectEqualToRect(self.bounds, self.borderLayoutBounds) && self.cornerRadius == self.borderLayoutCornerRadius) return;
+    if (self.layer.cornerRadius != self.cornerRadius) self.layer.cornerRadius = self.cornerRadius;
     self.borderLayoutBounds = self.bounds;
     self.borderLayoutCornerRadius = self.cornerRadius;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
+    self.washView.frame = self.bounds;
     self.sheenLayer.frame = self.bounds;
     self.borderGradient.frame = self.bounds;
     self.borderMask.frame = self.bounds;

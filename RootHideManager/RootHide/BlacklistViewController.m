@@ -281,6 +281,8 @@ bool isRemovableBundlePath(const char* path);
         if (view != container && [view.accessibilityIdentifier isEqualToString:@"RHBlacklistHeader"]) [view removeFromSuperview];
     }
     container.accessibilityIdentifier = @"RHBlacklistHeader";
+    [container setNeedsLayout];
+    [container layoutIfNeeded];
     self.tableView.tableHeaderView = container;
 }
 
