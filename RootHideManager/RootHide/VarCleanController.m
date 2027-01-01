@@ -5,8 +5,6 @@
 
 // Read and written only on the main thread, by both refresh and clean.
 static BOOL tableDataBusy = NO;
-static const CGFloat RHVarCleanActionBarHeight = 50.0;
-static const CGFloat RHVarCleanActionBarGap = 8.0;
 
 static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     if (isFolder) return @"folder.fill";
@@ -52,11 +50,10 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 @property (nonatomic, strong) UILabel *heroSelectedLabel;
 @property (nonatomic, strong) RHPageSubtitleView *pageSubtitle;
 @property (nonatomic, strong) NSDate *lastScanDate;
-@property (nonatomic, strong) UIButton *cleanActionButton;
+@property (nonatomic, strong) UIBarButtonItem *cleanItem;
 @property (nonatomic, strong) UISelectionFeedbackGenerator *selectionFeedbackGenerator;
 @property (nonatomic) UIEdgeInsets baseTableContentInset;
 @property (nonatomic) UIEdgeInsets baseScrollIndicatorInsets;
-@property (nonatomic) BOOL cleanActionVisible;
 @property (nonatomic) CGFloat heroLayoutWidth;
 @property (nonatomic) BOOL heroHeaderNeedsLayout;
 @end
@@ -93,7 +90,8 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     
     [self setTitle:Localized(@"varClean")];
     
-    UIBarButtonItem *button = [[UIBarButtonItem alloc] initWithTitle:Localized(@"Select All") style:UIBarButtonItemStylePlain target:self action:@selector(batchSelect)];
+    UIBarButtonItem *button = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"checkmark.circle" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightSemibold]] style:UIBarButtonItemStylePlain target:self action:@selector(batchSelect)];
+    button.accessibilityLabel = Localized(@"Select All");
     self.navigationItem.rightBarButtonItem = button;
     
     self.tableData = [[NSMutableArray alloc] init];
@@ -219,31 +217,12 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 }
 
 - (void)buildCleanActionButton {
-    self.cleanActionButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    self.cleanActionButton.translatesAutoresizingMaskIntoConstraints = NO;
-    self.cleanActionButton.backgroundColor = RHTheme.accentColor;
-    self.cleanActionButton.tintColor = RHTheme.onAccentColor;
-    self.cleanActionButton.layer.cornerRadius = RHVarCleanActionBarHeight / 2.0;
-    self.cleanActionButton.layer.cornerCurve = kCACornerCurveContinuous;
-    self.cleanActionButton.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.cleanActionButton.layer.shadowOpacity = 0.22;
-    self.cleanActionButton.layer.shadowRadius = 14.0;
-    self.cleanActionButton.layer.shadowOffset = CGSizeMake(0, 8);
-    self.cleanActionButton.titleLabel.font = [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline];
-    self.cleanActionButton.titleLabel.adjustsFontForContentSizeCategory = YES;
-    [self.cleanActionButton setTitleColor:RHTheme.onAccentColor forState:UIControlStateNormal];
-    [self.cleanActionButton addTarget:self action:@selector(varClean) forControlEvents:UIControlEventTouchUpInside];
-    self.cleanActionButton.alpha = 0.0;
-    self.cleanActionButton.hidden = YES;
-    UIView *overlayHost = self.navigationController ? self.navigationController.view : self.view;
-    [overlayHost addSubview:self.cleanActionButton];
-    UILayoutGuide *safeArea = overlayHost.safeAreaLayoutGuide;
-    [NSLayoutConstraint activateConstraints:@[
-        [self.cleanActionButton.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
-        [self.cleanActionButton.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [self.cleanActionButton.bottomAnchor constraintEqualToAnchor:safeArea.bottomAnchor constant:-RHVarCleanActionBarGap],
-        [self.cleanActionButton.heightAnchor constraintEqualToConstant:RHVarCleanActionBarHeight]
-    ]];
+    UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightSemibold];
+    UIImage *trash = [UIImage systemImageNamed:@"trash" withConfiguration:config];
+    self.cleanItem = [[UIBarButtonItem alloc] initWithImage:trash style:UIBarButtonItemStylePlain target:self action:@selector(varClean)];
+    self.cleanItem.tintColor = UIColor.systemRedColor;
+    self.cleanItem.enabled = NO;
+    self.navigationItem.leftBarButtonItem = self.cleanItem;
 }
 
 - (NSUInteger)cleanableItemCount {
@@ -305,63 +284,17 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 
 - (void)updateSelectionControlsAnimated:(BOOL)animated {
     NSUInteger selected = [self selectedItemCount];
-    self.navigationItem.rightBarButtonItem.title = Localized([self allCleanableItemsSelected] ? @"Deselect All" : @"Select All");
-    if (!self.cleanActionButton) return;
-
-    NSString *title = [NSString stringWithFormat:Localized(@"Clean Selected (%lu)"), (unsigned long)selected];
-    [self.cleanActionButton setTitle:title forState:UIControlStateNormal];
-    BOOL shouldShow = selected > 0;
-    if (shouldShow == self.cleanActionVisible) return;
-
-    self.cleanActionVisible = shouldShow;
-    UIEdgeInsets contentInsets = self.baseTableContentInset;
-    UIEdgeInsets indicatorInsets = self.baseScrollIndicatorInsets;
-    CGFloat actionInset = RHVarCleanActionBarHeight + RHVarCleanActionBarGap;
-    contentInsets.bottom += shouldShow ? actionInset : 0.0;
-    indicatorInsets.bottom += shouldShow ? actionInset : 0.0;
-    void (^updateInsets)(void) = ^{
-        self.tableView.contentInset = contentInsets;
-        self.tableView.scrollIndicatorInsets = indicatorInsets;
-    };
-
-    if (shouldShow) {
-        self.cleanActionButton.hidden = NO;
-        self.cleanActionButton.userInteractionEnabled = YES;
-        self.cleanActionButton.transform = CGAffineTransformMakeTranslation(0, 14);
-        self.cleanActionButton.alpha = 0.0;
-        if (animated) {
-            [UIView animateWithDuration:0.24 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-                updateInsets();
-                self.cleanActionButton.alpha = 1.0;
-                self.cleanActionButton.transform = CGAffineTransformIdentity;
-            } completion:nil];
-        } else {
-            updateInsets();
-            self.cleanActionButton.alpha = 1.0;
-            self.cleanActionButton.transform = CGAffineTransformIdentity;
-        }
-    } else {
-        self.cleanActionButton.userInteractionEnabled = NO;
-        if (animated) {
-            [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseIn animations:^{
-                updateInsets();
-                self.cleanActionButton.alpha = 0.0;
-                self.cleanActionButton.transform = CGAffineTransformMakeTranslation(0, 14);
-            } completion:^(BOOL finished) {
-                if (!self.cleanActionVisible) self.cleanActionButton.hidden = YES;
-            }];
-        } else {
-            updateInsets();
-            self.cleanActionButton.alpha = 0.0;
-            self.cleanActionButton.transform = CGAffineTransformMakeTranslation(0, 14);
-            self.cleanActionButton.hidden = YES;
-        }
-    }
+    BOOL allSelected = [self allCleanableItemsSelected];
+    UIBarButtonItem *selectItem = self.navigationItem.rightBarButtonItem;
+    selectItem.image = [UIImage systemImageNamed:(allSelected ? @"checkmark.circle.fill" : @"checkmark.circle") withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightSemibold]];
+    selectItem.accessibilityLabel = Localized(allSelected ? @"Deselect All" : @"Select All");
+    if (!self.cleanItem) return;
+    self.cleanItem.enabled = selected > 0;
+    self.cleanItem.accessibilityLabel = [NSString stringWithFormat:Localized(@"Clean Selected (%lu)"), (unsigned long)selected];
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    if (self.cleanActionButton.superview) [self.cleanActionButton.superview bringSubviewToFront:self.cleanActionButton];
     UIView *header = self.tableView.tableHeaderView;
     if (!header) return;
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
@@ -442,13 +375,11 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
-    self.cleanActionButton.hidden = YES;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self refreshScanSubtitle];
-    self.cleanActionButton.hidden = !self.cleanActionVisible;
     if(tableDataBusy) return;
     [self.tableView.refreshControl beginRefreshing];
     [self.tableView.refreshControl endRefreshing];
