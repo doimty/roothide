@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (CGFloat)insetGroupedHorizontalInset;
 + (CGFloat)rowTextInset;
 + (void)applyPageLayoutToTableView:(UITableView *)tableView controller:(UIViewController *)controller;
++ (void)styleSearchBar:(UISearchBar *)searchBar;
 + (UIView *)sectionHeaderWithTitle:(nullable NSString *)title color:(nullable UIColor *)color accessory:(nullable UIView *)accessory;
 + (UIColor *)baseColor;
 + (UIColor *)cardColor;
@@ -20,7 +21,6 @@ NS_ASSUME_NONNULL_BEGIN
 + (UIColor *)onAccentColor;
 + (UIColor *)inputFillColor;
 + (UIColor *)warningColor;
-+ (UIColor *)warningWashColor;
 + (UIColor *)dangerColor;
 + (UIColor *)okColor;
 + (UIColor *)separatorColor;
@@ -35,6 +35,11 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface RHBackdropView : UIView
+@end
+
+@interface RHPageSubtitleView : UIView
+- (instancetype)initWithSymbol:(NSString *)symbol;
+@property (nonatomic, strong, readonly) UILabel *textLabel;
 @end
 
 @interface RHCardView : UIView

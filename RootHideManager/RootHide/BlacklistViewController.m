@@ -17,6 +17,18 @@ bool isRemovableBundlePath(const char* path);
 - (NSArray*)allInstalledApplications;
 @end
 
+@interface RHBlacklistSearchController : UISearchController
+@end
+
+@implementation RHBlacklistSearchController
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [RHTheme styleSearchBar:self.searchBar];
+}
+
+@end
+
 @interface RHBlacklistCell : RHListCell
 @property (nonatomic, strong) UISwitch *appSwitch;
 @property (nonatomic, strong) UILongPressGestureRecognizer *longPressRecognizer;
@@ -69,6 +81,7 @@ bool isRemovableBundlePath(const char* path);
 @property (nonatomic, strong) NSOperationQueue *iconLoadQueue;
 @property (nonatomic, strong) NSMutableSet<NSString *> *pendingIconLoads;
 @property (nonatomic) NSUInteger iconCacheGeneration;
+@property (nonatomic, strong) RHPageSubtitleView *pageSubtitle;
 @end
 
 @implementation BlacklistViewController
@@ -111,22 +124,32 @@ bool isRemovableBundlePath(const char* path);
 - (void)refreshDetectionHeader {
     RHDetectionCenter *center = RHDetectionCenter.shared;
     NSArray<NSDictionary<NSString *, NSString *> *> *items = center.items;
-    if (![RHDetectionCenter cardEnabled] || center.dismissedThisLaunch || items.count == 0) {
-        self.tableView.tableHeaderView = nil;
-        return;
-    }
-
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
     if (width <= 0) return;
     UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 1)];
+    if (!self.pageSubtitle) self.pageSubtitle = [[RHPageSubtitleView alloc] initWithSymbol:@"shield.lefthalf.filled"];
+    [self.pageSubtitle removeFromSuperview];
+    self.pageSubtitle.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:self.pageSubtitle];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.pageSubtitle.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+        [self.pageSubtitle.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
+        [self.pageSubtitle.topAnchor constraintEqualToAnchor:container.topAnchor]
+    ]];
+    [self refreshAppSubtitle];
+    if (![RHDetectionCenter cardEnabled] || center.dismissedThisLaunch || items.count == 0) {
+        [self.pageSubtitle.bottomAnchor constraintEqualToAnchor:container.bottomAnchor].active = YES;
+        [self sizeDetectionHeader:container width:width];
+        return;
+    }
+
     RHCardView *card = [[RHCardView alloc] init];
     card.translatesAutoresizingMaskIntoConstraints = NO;
-    card.washColor = RHTheme.warningWashColor;
     [container addSubview:card];
     [NSLayoutConstraint activateConstraints:@[
         [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
+        [card.topAnchor constraintEqualToAnchor:self.pageSubtitle.bottomAnchor constant:12],
         [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:0]
     ]];
 
@@ -146,7 +169,7 @@ bool isRemovableBundlePath(const char* path);
     summary.axis = UILayoutConstraintAxisHorizontal;
     summary.alignment = UIStackViewAlignmentCenter;
     summary.spacing = RHTheme.rowTextInset - 16 - 30;
-    UIImageView *tile = [[UIImageView alloc] initWithImage:[RHTheme tileImageWithSymbol:@"exclamationmark" color:RHTheme.warningColor size:30]];
+    UIImageView *tile = [[UIImageView alloc] initWithImage:[RHTheme tileImageWithSymbol:@"exclamationmark" color:UIColor.systemOrangeColor size:30]];
     [tile.widthAnchor constraintEqualToConstant:30].active = YES;
     [tile.heightAnchor constraintEqualToConstant:30].active = YES;
     [summary addArrangedSubview:tile];
@@ -236,6 +259,18 @@ bool isRemovableBundlePath(const char* path);
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(toggleDetectionCard)];
     tap.delegate = self;
     [card addGestureRecognizer:tap];
+    [self sizeDetectionHeader:container width:width];
+}
+
+- (void)refreshAppSubtitle {
+    NSUInteger enabled = 0;
+    for (RHMInstalledAppInfo *app in applications) {
+        if (!blacklistDisabled && [self.appConfiguration[app.bundleIdentifier] boolValue]) enabled++;
+    }
+    self.pageSubtitle.textLabel.text = [NSString stringWithFormat:Localized(@"%lu apps · %lu added"), (unsigned long)applications.count, (unsigned long)enabled];
+}
+
+- (void)sizeDetectionHeader:(UIView *)container width:(CGFloat)width {
     CGFloat height = [container systemLayoutSizeFittingSize:CGSizeMake(width, UIViewNoIntrinsicMetric)
                            withHorizontalFittingPriority:UILayoutPriorityRequired
                                  verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
@@ -289,6 +324,7 @@ bool isRemovableBundlePath(const char* path);
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    [RHTheme styleSearchBar:searchController.searchBar];
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
     if (fabs(width - lastLayoutWidth) > 0.5) {
         lastLayoutWidth = width;
@@ -377,9 +413,10 @@ bool isRemovableBundlePath(const char* path);
     
     isFiltered = false;
     
-    searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    searchController = [[RHBlacklistSearchController alloc] initWithSearchResultsController:nil];
     searchController.searchBar.delegate = self;
     searchController.searchBar.placeholder = Localized(@"name or identifier");
+    [RHTheme styleSearchBar:searchController.searchBar];
     searchController.obscuresBackgroundDuringPresentation = NO;
     searchController.searchBar.tintColor = RHTheme.accentColor;
     searchController.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleBottomMargin;
@@ -417,6 +454,7 @@ bool isRemovableBundlePath(const char* path);
             [self.appIconCache removeAllObjects];
             self->applications = newData;
             self->appsArray = [self sortAppList:resort];
+            [self refreshAppSubtitle];
             [self reloadSearch];
             [self.tableView reloadData];
             [self.tableView.refreshControl endRefreshing];
@@ -723,6 +761,7 @@ bool isRemovableBundlePath(const char* path);
     [appconfig setObject:@(switchInCell.on) forKey:app.bundleIdentifier];
     [AppDelegate setDefaults:appconfig forKey:@"appconfig"];
     self.appConfiguration = appconfig;
+    [self refreshAppSubtitle];
     
     void killAllForBundle(const char* bundlePath);
     killAllForBundle(app.bundleURL.path.UTF8String);

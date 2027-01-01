@@ -503,7 +503,7 @@ static NSMutableSet<RHGlassMenu *> *RHGKLiveMenus(void) {
             [header addArrangedSubview:titleLabel];
         }
         if (subtitle.length) {
-            UILabel *subtitleLabel = RHGKLabel(subtitle, [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleFootnote], UIColor.secondaryLabelColor, NSTextAlignmentNatural);
+            UILabel *subtitleLabel = RHGKLabel(subtitle, [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleFootnote], RHTheme.secondaryTextColor, NSTextAlignmentNatural);
             subtitleLabel.numberOfLines = 2;
             subtitleLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
             [header addArrangedSubview:subtitleLabel];
@@ -681,7 +681,7 @@ static NSMutableSet<RHGlassDialog *> *RHGKLiveDialogs(void) {
         self.titleLabel = RHGKLabel(title ?: @"", [RHTheme fontOfSize:17 weight:UIFontWeightSemibold textStyle:UIFontTextStyleHeadline], UIColor.labelColor, NSTextAlignmentCenter);
         [texts addArrangedSubview:self.titleLabel];
     }
-    if (message.length) [texts addArrangedSubview:RHGKLabel(message, [RHTheme fontOfSize:15 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline], UIColor.secondaryLabelColor, NSTextAlignmentCenter)];
+    if (message.length) [texts addArrangedSubview:RHGKLabel(message, [RHTheme fontOfSize:15 weight:UIFontWeightRegular textStyle:UIFontTextStyleSubheadline], RHTheme.secondaryTextColor, NSTextAlignmentCenter)];
 
     UIStackView *content = [UIStackView new];
     content.translatesAutoresizingMaskIntoConstraints = NO;
@@ -691,7 +691,7 @@ static NSMutableSet<RHGlassDialog *> *RHGKLiveDialogs(void) {
 
     if (self.kind == RHGlassDialogKindProgress) {
         UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
-        spinner.color = UIColor.secondaryLabelColor;
+        spinner.color = RHTheme.secondaryTextColor;
         [spinner startAnimating];
         content.spacing = 12;
         [content addArrangedSubview:spinner];

@@ -1,6 +1,7 @@
 # doimty 版改动
 
 ## 1.4.4（2027-01-01）
+- 搜索框改 light 玻璃胶囊；黑名单与 var 清理新增统计 / 扫描时间副标题；越狱痕迹卡去整卡黄底；加深浅色次级文字，并补齐简繁中文间距及三语文案。
 - 合入上游 roothide/RootHideManagerApp 1.4.2：新年图标；postinst 的 chmod/chown 报错静默。
 - 按 ios-glass-ui 重做外观：漂移三色渐变背景；card / floating / elevated / light 四档玻璃；配色用系统默认蓝，背景为中性石墨渐变。
 - 系统弹窗全部换成自绘玻璃：提示框、底部确认框（var 清理、清除应用数据）、扫描/清理进度框、Toast「已复制」/「清理完成」；var 清理长按改玻璃菜单。

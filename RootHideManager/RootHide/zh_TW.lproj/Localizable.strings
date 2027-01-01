@@ -5,7 +5,7 @@
 "Cleaned up" = "清理完成";
 "Cancel" = "取消";
 
-"varClean" = "varClean";
+"varClean" = "var 清理";
 "Clean" = "清除";
 "SelectAll" = "全選";
 "Scanning..." = "正在掃描...";
@@ -19,7 +19,7 @@
 "auto blacklist newly installed apps" = "自動將剛安裝之應用程式加入黑名單";
 
 "Advanced" = "進階";
-"Edit varClean Rules" = "自訂 varClean 規則";
+"Edit varClean Rules" = "自訂 var 清理規則";
 "view the rules file in Filza" = "在 Filza 內查看規則檔案";
 
 "Got It" = "完成";
@@ -78,3 +78,9 @@
 "Copy Bundle ID" = "複製 Bundle ID";
 "Clear data of %@?" = "清除「%@」的資料？";
 "The app's documents, caches and settings will be deleted. This cannot be undone." = "此 App 的文件、快取和設定都會被刪除，無法復原。";
+
+"%lu apps · %lu added" = "%lu 個應用程式 · %lu 個已加入";
+"Last scan: Not scanned yet" = "上次掃描：尚未掃描";
+"Last scan: Just now" = "上次掃描：剛剛";
+"Last scan: %lu minutes ago" = "上次掃描：%lu 分鐘前";
+"Last scan: %@" = "上次掃描：%@";

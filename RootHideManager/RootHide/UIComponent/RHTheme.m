@@ -1,5 +1,6 @@
 #import "RHTheme.h"
 #import <objc/message.h>
+#import <objc/runtime.h>
 #include <math.h>
 
 static UIColor *RHColor(UIColor * (^provider)(UITraitCollection *traits)) {
@@ -80,20 +81,66 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 + (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x131619 : 0xF0F2F7); }); }
 + (UIColor *)cardColor { return RHColor(^UIColor *(UITraitCollection *t) { if (UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled()) return [UIColor.secondarySystemGroupedBackgroundColor resolvedColorWithTraitCollection:t]; return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.05 : 0.28]; }); }
 + (UIColor *)textColor { return UIColor.labelColor; }
-+ (UIColor *)secondaryTextColor { return UIColor.secondaryLabelColor; }
-+ (UIColor *)tertiaryTextColor { return UIColor.tertiaryLabelColor; }
++ (UIColor *)secondaryTextColor { return RHColor(^UIColor *(UITraitCollection *t) { BOOL dark = t.userInterfaceStyle == UIUserInterfaceStyleDark; return [UIColor colorWithRed:(dark ? 235 : 60)/255.0 green:(dark ? 235 : 60)/255.0 blue:(dark ? 245 : 67)/255.0 alpha:dark ? 0.62 : 0.78]; }); }
++ (UIColor *)tertiaryTextColor { return RHColor(^UIColor *(UITraitCollection *t) { BOOL dark = t.userInterfaceStyle == UIUserInterfaceStyleDark; return [UIColor colorWithRed:(dark ? 235 : 60)/255.0 green:(dark ? 235 : 60)/255.0 blue:(dark ? 245 : 67)/255.0 alpha:dark ? 0.30 : 0.39]; }); }
 + (UIColor *)accentColor { return UIColor.systemBlueColor; }
 + (UIColor *)accentFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return [[UIColor.systemBlueColor resolvedColorWithTraitCollection:t] colorWithAlphaComponent:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.24 : 0.14]; }); }
 + (UIColor *)onAccentColor { return UIColor.whiteColor; }
 + (UIColor *)inputFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:0 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.22 : 0.05]; }); }
 + (UIColor *)warningColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xF2C066 : 0x8F5600); }); }
-+ (UIColor *)warningWashColor { return RHColor(^UIColor *(UITraitCollection *t) { CGFloat a = 0.12; return [UIColor colorWithRed:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 242 : 196)/255.0 green:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 192 : 130)/255.0 blue:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 102 : 20)/255.0 alpha:a]; }); }
 + (UIColor *)dangerColor { return [UIColor colorWithRed:255/255.0 green:107/255.0 blue:99/255.0 alpha:1]; }
 + (UIColor *)okColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x5EE0A8 : 0x1E8E5A); }); }
 + (UIColor *)separatorColor { return UIColor.separatorColor; }
 + (UIColor *)fieldColor { return self.inputFillColor; }
 + (UIColor *)edgeTopColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.30 : 0.85]; }); }
 + (UIColor *)edgeBottomColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.06 : 0.30]; }); }
+
++ (void)styleSearchBar:(UISearchBar *)searchBar {
+    if (!searchBar) return;
+    UISearchTextField *field = searchBar.searchTextField;
+    RHGlassView *glass = objc_getAssociatedObject(field, @selector(styleSearchBar:));
+    if (!glass) {
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1, 1)];
+        UIImage *transparent = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+            CGContextClearRect(context.CGContext, CGRectMake(0, 0, 1, 1));
+        }];
+        [searchBar setSearchFieldBackgroundImage:transparent forState:UIControlStateNormal];
+        glass = [[RHGlassView alloc] initWithLevel:RHGlassLevelLight];
+        glass.cornerRadius = 20;
+        glass.userInteractionEnabled = NO;
+        glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [field insertSubview:glass atIndex:0];
+        objc_setAssociatedObject(field, @selector(styleSearchBar:), glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        searchBar.preservesSuperviewLayoutMargins = NO;
+        searchBar.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, self.insetGroupedHorizontalInset, 0, self.insetGroupedHorizontalInset);
+        searchBar.tintColor = self.accentColor;
+        field.backgroundColor = UIColor.clearColor;
+        field.layer.cornerRadius = 20;
+        field.layer.cornerCurve = kCACornerCurveContinuous;
+        field.clipsToBounds = YES;
+        field.textColor = self.textColor;
+        field.tintColor = self.accentColor;
+        field.leftView.tintColor = self.secondaryTextColor;
+        if ([field.leftView isKindOfClass:UIImageView.class]) {
+            UIImageView *icon = (UIImageView *)field.leftView;
+            icon.image = [icon.image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        }
+        field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:searchBar.placeholder ?: @"" attributes:@{NSForegroundColorAttributeName:self.secondaryTextColor}];
+    }
+    if (field.superview && CGRectGetWidth(searchBar.bounds) > 0 && CGRectGetWidth(field.bounds) > 0) {
+        CGRect rect = [field convertRect:field.bounds toView:searchBar];
+        CGFloat left = self.insetGroupedHorizontalInset;
+        CGFloat right = CGRectGetWidth(searchBar.bounds) - self.insetGroupedHorizontalInset;
+        if (searchBar.showsCancelButton) {
+            if (searchBar.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) left = CGRectGetMinX(rect);
+            else right = CGRectGetMaxX(rect);
+        }
+        rect = CGRectMake(left, CGRectGetMidY(rect) - 20, MAX(0, right - left), 40);
+        CGRect frame = [searchBar convertRect:rect toView:field.superview];
+        if (!CGRectEqualToRect(field.frame, frame)) field.frame = frame;
+    }
+    if (!CGRectEqualToRect(glass.frame, field.bounds)) glass.frame = field.bounds;
+}
 
 + (NSArray<UIColor *> *)rainbowColors {
     return @[RHHexColor(0x5BE37D), RHHexColor(0xF5E35B), RHHexColor(0xF0524F), RHHexColor(0xE24FE8), RHHexColor(0x5165F0)];
@@ -212,6 +259,38 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
     [UITableView appearance].backgroundColor = [UIColor clearColor];
     [UITableViewCell appearance].backgroundColor = self.cardColor;
     [UITableView appearance].separatorColor = self.separatorColor;
+}
+
+@end
+
+@implementation RHPageSubtitleView
+
+- (instancetype)initWithSymbol:(NSString *)symbol {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:11 weight:UIImageSymbolWeightRegular];
+        UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:configuration]];
+        icon.translatesAutoresizingMaskIntoConstraints = NO;
+        icon.tintColor = RHTheme.secondaryTextColor;
+        icon.contentMode = UIViewContentModeCenter;
+        _textLabel = [UILabel new];
+        _textLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        _textLabel.font = [RHTheme fontOfSize:13 weight:UIFontWeightRegular textStyle:UIFontTextStyleFootnote];
+        _textLabel.textColor = RHTheme.secondaryTextColor;
+        _textLabel.adjustsFontForContentSizeCategory = YES;
+        [self addSubview:icon];
+        [self addSubview:_textLabel];
+        [NSLayoutConstraint activateConstraints:@[
+            [icon.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+            [icon.centerYAnchor constraintEqualToAnchor:_textLabel.centerYAnchor],
+            [icon.widthAnchor constraintEqualToConstant:13],
+            [icon.heightAnchor constraintEqualToConstant:13],
+            [_textLabel.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:5],
+            [_textLabel.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+            [_textLabel.topAnchor constraintEqualToAnchor:self.topAnchor],
+            [_textLabel.bottomAnchor constraintEqualToAnchor:self.bottomAnchor]
+        ]];
+    }
+    return self;
 }
 
 @end

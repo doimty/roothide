@@ -50,6 +50,8 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 @property (nonatomic, strong) RHRingView *heroRing;
 @property (nonatomic, strong) UILabel *heroTitleLabel;
 @property (nonatomic, strong) UILabel *heroSelectedLabel;
+@property (nonatomic, strong) RHPageSubtitleView *pageSubtitle;
+@property (nonatomic, strong) NSDate *lastScanDate;
 @property (nonatomic, strong) UIButton *cleanActionButton;
 @property (nonatomic, strong) UISelectionFeedbackGenerator *selectionFeedbackGenerator;
 @property (nonatomic) UIEdgeInsets baseTableContentInset;
@@ -103,7 +105,7 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     [self updateSelectionControlsAnimated:NO];
     
     UIRefreshControl *refreshControl = [[UIRefreshControl alloc] init];
-    refreshControl.tintColor = UIColor.secondaryLabelColor;
+    refreshControl.tintColor = RHTheme.secondaryTextColor;
     [refreshControl addTarget:self action:@selector(manualRefresh) forControlEvents:UIControlEventValueChanged];
     self.tableView.refreshControl = refreshControl;
 
@@ -124,6 +126,7 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
             NSMutableArray* newData = [self updateData:NO];
             dispatch_async(dispatch_get_main_queue(), ^{
                 self.tableData = newData;
+                [self recordScanCompletion];
                 [self refreshHero];
                 [self.tableView reloadData];
                 [alert dismissWithCompletion:nil];
@@ -139,6 +142,10 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 - (void)buildHeroHeader {
     CGFloat contentInset = RHTheme.cardContentInset;
     UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
+    self.pageSubtitle = [[RHPageSubtitleView alloc] initWithSymbol:@"clock"];
+    self.pageSubtitle.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:self.pageSubtitle];
+    [self refreshScanSubtitle];
     self.heroCard = [[RHCardView alloc] initWithFrame:CGRectZero];
     self.heroCard.cornerRadius = RHTheme.cardCornerRadius;
     self.heroRing = [[RHRingView alloc] initWithFrame:CGRectZero];
@@ -162,9 +169,12 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     [self.heroCard addSubview:self.heroRing];
     [self.heroCard addSubview:heroTextStack];
     [NSLayoutConstraint activateConstraints:@[
+        [self.pageSubtitle.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+        [self.pageSubtitle.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
+        [self.pageSubtitle.topAnchor constraintEqualToAnchor:container.topAnchor],
         [self.heroCard.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
         [self.heroCard.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [self.heroCard.topAnchor constraintEqualToAnchor:container.topAnchor constant:12],
+        [self.heroCard.topAnchor constraintEqualToAnchor:self.pageSubtitle.bottomAnchor constant:12],
         [self.heroCard.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:0],
         [self.heroRing.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:contentInset],
         [self.heroRing.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:contentInset],
@@ -179,6 +189,33 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
     ]];
     self.tableView.tableHeaderView = container;
     [self refreshHero];
+}
+
+- (void)recordScanCompletion {
+    self.lastScanDate = [NSDate date];
+    [self refreshScanSubtitle];
+}
+
+- (void)refreshScanSubtitle {
+    NSString *text;
+    if (!self.lastScanDate) {
+        text = Localized(@"Last scan: Not scanned yet");
+    } else {
+        NSTimeInterval elapsed = MAX(0, -self.lastScanDate.timeIntervalSinceNow);
+        if (elapsed < 60) {
+            text = Localized(@"Last scan: Just now");
+        } else if (elapsed < 3600) {
+            text = [NSString stringWithFormat:Localized(@"Last scan: %lu minutes ago"), (unsigned long)(elapsed / 60)];
+        } else {
+            NSDateFormatter *formatter = [NSDateFormatter new];
+            formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
+            formatter.dateFormat = @"HH:mm";
+            text = [NSString stringWithFormat:Localized(@"Last scan: %@"), [formatter stringFromDate:self.lastScanDate]];
+        }
+    }
+    self.pageSubtitle.textLabel.text = text;
+    self.heroHeaderNeedsLayout = YES;
+    if (self.isViewLoaded) [self.view setNeedsLayout];
 }
 
 - (void)buildCleanActionButton {
@@ -386,6 +423,7 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
         NSMutableArray* newData = [self updateData:keepState];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.tableData = newData;
+            [self recordScanCompletion];
             [self refreshHero];
             [self.tableView reloadData];
             [self.tableView.refreshControl endRefreshing];
@@ -409,6 +447,7 @@ static NSString *RHVarCleanSymbol(NSString *name, BOOL isFolder) {
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self refreshScanSubtitle];
     self.cleanActionButton.hidden = !self.cleanActionVisible;
     if(tableDataBusy) return;
     [self.tableView.refreshControl beginRefreshing];
@@ -783,6 +822,7 @@ NSArray* GetDirectoryContents(NSString* path)
                 NSMutableArray* newData = [self updateData:NO];
                 dispatch_async(dispatch_get_main_queue(), ^{
                     self.tableData = newData;
+                    [self recordScanCompletion];
                     [self refreshHero];
                     [self.tableView reloadData];
                     [alert dismissWithCompletion:^{

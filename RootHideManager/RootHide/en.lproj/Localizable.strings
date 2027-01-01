@@ -78,3 +78,9 @@
 "Copy Bundle ID" = "Copy Bundle ID";
 "Clear data of %@?" = "Clear data of %@?";
 "The app's documents, caches and settings will be deleted. This cannot be undone." = "The app's documents, caches and settings will be deleted. This cannot be undone.";
+
+"%lu apps · %lu added" = "%lu apps · %lu added";
+"Last scan: Not scanned yet" = "Last scan: Not scanned yet";
+"Last scan: Just now" = "Last scan: Just now";
+"Last scan: %lu minutes ago" = "Last scan: %lu min ago";
+"Last scan: %@" = "Last scan: %@";
