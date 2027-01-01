@@ -7,13 +7,13 @@ ObjC + UIKit，部署目标 iOS 15.0（设备 iOS 15.1.1 arm64e）。不用 Swif
 2027-01 起按 ios-glass-ui（SubStore / AudioBoost 同款）重做，数值以其 tokens.md 为准；本 App 是 ObjC + UIKit，所以把规范移植成 `RHTheme`（颜色、背景、卡片、cell、底栏）+ `RHGlassKit`（四档玻璃、菜单、弹窗、Toast）。
 
 ## 颜色（左浅右深）
-- accent 主题蓝：#0755AF / #88BFFF（可点文字、图标、开关、勾选框、选中项）；accentFill：#E1EEFD / #203B57（底栏选中胶囊、图标底）；onAccent：#FFFFFF / #0B1A2E（实心主题蓝按钮上的字）。
+- accent 用系统默认 systemBlue（可点文字、图标、开关、勾选框、选中项）；accentFill：systemBlue 14% / 24%（底栏选中胶囊）；实心按钮上白字。Oren 2027-01-01：ios-glass-ui 的主题蓝只是参考，配色用系统默认、按 App 风格来。
 - 文字用系统 label / secondaryLabel / tertiaryLabel；分隔线系统 separator；inputFill 黑 5% / 22%。
 - 危险 rgb(255,107,99)；warning #8F5600 / #F2C066；ok #1E8E5A / #5EE0A8。
-- 配色暂按 ios-glass-ui 固定主题蓝（未跟随新年图标取色），待 Oren 定。
+- 背景用 ios-glass-ui 的「石墨」中性三色，配合深灰底的 RootHide 图标。
 
 ## 背景 RHBackdropView
-三色轴向渐变 (0.13,0)→(0.85,1)，locations 0/0.54/1；径向光晕外扩宽 22% 高 16%，(0.48,0.43)→(1,0.96)，中间色 ×0.72→0。浅 #ECF4FF #A8C8ED #C7C8F1，深 #070C15 #193757 #24284E。6 秒往返漂移（base → (0.88,0.38)/(0.18,0.94)，glow → (0.64,0.68)/(1.08,1.11)）；减弱动态效果、App 进后台、不在窗口时停。三个 tab 的 tableView.backgroundView 用它。
+三色轴向渐变 (0.13,0)→(0.85,1)，locations 0/0.54/1；径向光晕外扩宽 22% 高 16%，(0.48,0.43)→(1,0.96)，中间色 ×0.72→0。浅 #F0F2F7 #B9C6D2 #CFC8DA，深 #131619 #383F4B #424050（石墨）。6 秒往返漂移（base → (0.88,0.38)/(0.18,0.94)，glow → (0.64,0.68)/(1.08,1.11)）；减弱动态效果、App 进后台、不在窗口时停。三个 tab 的 tableView.backgroundView 用它。
 
 ## 玻璃四档（RHGlassView）
 - card：白 0.05 / 0.28，不模糊，白渐变 0.06→0.02 / 0.32→0.12，0.6pt 白渐变描边 0.30→0.06 / 0.85→0.30，无阴影。RHCardView、分组 cell 都走这档。

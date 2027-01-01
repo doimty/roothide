@@ -22,14 +22,14 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 + (CGFloat)cardCornerRadius { return 26.0; }
 + (CGFloat)cardContentInset { return 16.0; }
 + (CGFloat)insetGroupedHorizontalInset { return 18.0; }
-+ (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x070C15 : 0xECF4FF); }); }
++ (UIColor *)baseColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x131619 : 0xF0F2F7); }); }
 + (UIColor *)cardColor { return RHColor(^UIColor *(UITraitCollection *t) { if (UIAccessibilityIsReduceTransparencyEnabled() || UIAccessibilityDarkerSystemColorsEnabled()) return [UIColor.secondarySystemGroupedBackgroundColor resolvedColorWithTraitCollection:t]; return [UIColor colorWithWhite:1 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.05 : 0.28]; }); }
 + (UIColor *)textColor { return UIColor.labelColor; }
 + (UIColor *)secondaryTextColor { return UIColor.secondaryLabelColor; }
 + (UIColor *)tertiaryTextColor { return UIColor.tertiaryLabelColor; }
-+ (UIColor *)accentColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x88BFFF : 0x0755AF); }); }
-+ (UIColor *)accentFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x203B57 : 0xE1EEFD); }); }
-+ (UIColor *)onAccentColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0x0B1A2E : 0xFFFFFF); }); }
++ (UIColor *)accentColor { return UIColor.systemBlueColor; }
++ (UIColor *)accentFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return [[UIColor.systemBlueColor resolvedColorWithTraitCollection:t] colorWithAlphaComponent:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.24 : 0.14]; }); }
++ (UIColor *)onAccentColor { return UIColor.whiteColor; }
 + (UIColor *)inputFillColor { return RHColor(^UIColor *(UITraitCollection *t) { return [UIColor colorWithWhite:0 alpha:t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.22 : 0.05]; }); }
 + (UIColor *)warningColor { return RHColor(^UIColor *(UITraitCollection *t) { return RHHexColor(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xF2C066 : 0x8F5600); }); }
 + (UIColor *)warningWashColor { return RHColor(^UIColor *(UITraitCollection *t) { CGFloat a = 0.12; return [UIColor colorWithRed:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 242 : 196)/255.0 green:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 192 : 130)/255.0 blue:(t.userInterfaceStyle == UIUserInterfaceStyleDark ? 102 : 20)/255.0 alpha:a]; }); }
@@ -205,8 +205,8 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 }
 - (void)updateColors {
     BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    uint32_t light[] = {0xECF4FF, 0xA8C8ED, 0xC7C8F1};
-    uint32_t night[] = {0x070C15, 0x193757, 0x24284E};
+    uint32_t light[] = {0xF0F2F7, 0xB9C6D2, 0xCFC8DA};
+    uint32_t night[] = {0x131619, 0x383F4B, 0x424050};
     uint32_t *palette = dark ? night : light;
     self.backgroundColor = RHHexColor(palette[0]);
     self.baseLayer.colors = @[(id)RHHexColor(palette[0]).CGColor, (id)RHHexColor(palette[1]).CGColor, (id)RHHexColor(palette[2]).CGColor];
