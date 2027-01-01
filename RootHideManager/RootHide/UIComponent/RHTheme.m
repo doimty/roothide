@@ -425,6 +425,8 @@ static UIColor *RHResolvedColor(UIColor *color, UITraitCollection *traits) {
 }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 - (void)setCornerRadius:(CGFloat)cornerRadius { if (_cornerRadius == cornerRadius) return; _cornerRadius = cornerRadius; self.layer.cornerRadius = cornerRadius; [self setNeedsLayout]; }
+- (void)setBounds:(CGRect)bounds { BOOL changed = !CGSizeEqualToSize(bounds.size, self.bounds.size); [super setBounds:bounds]; if (changed) { [self setNeedsLayout]; [self layoutIfNeeded]; } }
+- (void)setFrame:(CGRect)frame { BOOL changed = !CGSizeEqualToSize(frame.size, self.bounds.size); [super setFrame:frame]; if (changed) { [self setNeedsLayout]; [self layoutIfNeeded]; } }
 - (void)setWashColor:(UIColor *)washColor { _washColor = washColor; self.washView.backgroundColor = washColor ?: UIColor.clearColor; }
 - (void)layoutSubviews {
     [super layoutSubviews];

@@ -227,6 +227,12 @@ static UIVisualEffect *RHGKSystemGlassEffect(BOOL interactive) {
     CGFloat radius = [self resolvedRadius];
     self.clipView.frame = self.bounds;
     self.clipView.layer.cornerRadius = radius;
+    if (self.blurView) {
+        self.blurView.frame = self.clipView.bounds;
+        self.blurView.layer.cornerRadius = radius;
+        self.blurView.layer.cornerCurve = kCACornerCurveContinuous;
+        self.blurView.clipsToBounds = YES;
+    }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     self.fillLayer.frame = self.bounds;
