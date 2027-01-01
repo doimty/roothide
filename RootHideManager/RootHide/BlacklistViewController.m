@@ -82,6 +82,11 @@ bool isRemovableBundlePath(const char* path);
 @property (nonatomic, strong) NSMutableSet<NSString *> *pendingIconLoads;
 @property (nonatomic) NSUInteger iconCacheGeneration;
 @property (nonatomic, strong) RHPageSubtitleView *pageSubtitle;
+@property (nonatomic, strong) UIView *headerContainer;
+@property (nonatomic, strong) RHCardView *detectionCard;
+@property (nonatomic, strong) UIStackView *detectionContent;
+@property (nonatomic, strong) NSLayoutConstraint *subtitleBottomConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *cardBottomConstraint;
 @end
 
 @implementation BlacklistViewController
@@ -126,44 +131,58 @@ bool isRemovableBundlePath(const char* path);
     NSArray<NSDictionary<NSString *, NSString *> *> *items = center.items;
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
     if (width <= 0) return;
-    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 1)];
-    if (!self.pageSubtitle) self.pageSubtitle = [[RHPageSubtitleView alloc] initWithSymbol:@"shield.lefthalf.filled"];
-    [self.pageSubtitle removeFromSuperview];
-    self.pageSubtitle.translatesAutoresizingMaskIntoConstraints = NO;
-    [container addSubview:self.pageSubtitle];
-    [NSLayoutConstraint activateConstraints:@[
-        [self.pageSubtitle.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
-        [self.pageSubtitle.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [self.pageSubtitle.topAnchor constraintEqualToAnchor:container.topAnchor constant:6]
-    ]];
+    if (!self.headerContainer) {
+        UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 1)];
+        self.pageSubtitle = [[RHPageSubtitleView alloc] initWithSymbol:@"shield.lefthalf.filled"];
+        self.pageSubtitle.translatesAutoresizingMaskIntoConstraints = NO;
+        [container addSubview:self.pageSubtitle];
+        RHCardView *card = [[RHCardView alloc] init];
+        card.translatesAutoresizingMaskIntoConstraints = NO;
+        [container addSubview:card];
+        UIStackView *content = [[UIStackView alloc] init];
+        content.axis = UILayoutConstraintAxisVertical;
+        content.spacing = 12;
+        content.translatesAutoresizingMaskIntoConstraints = NO;
+        [card addSubview:content];
+        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(toggleDetectionCard)];
+        tap.delegate = self;
+        [card addGestureRecognizer:tap];
+        self.subtitleBottomConstraint = [self.pageSubtitle.bottomAnchor constraintEqualToAnchor:container.bottomAnchor];
+        self.cardBottomConstraint = [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor];
+        [NSLayoutConstraint activateConstraints:@[
+            [self.pageSubtitle.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+            [self.pageSubtitle.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
+            [self.pageSubtitle.topAnchor constraintEqualToAnchor:container.topAnchor constant:6],
+            [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
+            [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
+            [card.topAnchor constraintEqualToAnchor:self.pageSubtitle.bottomAnchor constant:12],
+            [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+            [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
+            [content.topAnchor constraintEqualToAnchor:card.topAnchor constant:16],
+            [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-16]
+        ]];
+        self.headerContainer = container;
+        self.detectionCard = card;
+        self.detectionContent = content;
+    }
+    UIView *container = self.headerContainer;
+    RHCardView *card = self.detectionCard;
+    UIStackView *content = self.detectionContent;
+    for (UIView *view in content.arrangedSubviews) {
+        [content removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
     [self refreshAppSubtitle];
     if (![RHDetectionCenter cardEnabled] || center.dismissedThisLaunch || items.count == 0) {
-        [self.pageSubtitle.bottomAnchor constraintEqualToAnchor:container.bottomAnchor].active = YES;
+        card.hidden = YES;
+        self.cardBottomConstraint.active = NO;
+        self.subtitleBottomConstraint.active = YES;
         [self sizeDetectionHeader:container width:width];
         return;
     }
-
-    RHCardView *card = [[RHCardView alloc] init];
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    [container addSubview:card];
-    [NSLayoutConstraint activateConstraints:@[
-        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:RHTheme.insetGroupedHorizontalInset],
-        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-RHTheme.insetGroupedHorizontalInset],
-        [card.topAnchor constraintEqualToAnchor:self.pageSubtitle.bottomAnchor constant:12],
-        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:0]
-    ]];
-
-    UIStackView *content = [[UIStackView alloc] init];
-    content.axis = UILayoutConstraintAxisVertical;
-    content.spacing = 12;
-    content.translatesAutoresizingMaskIntoConstraints = NO;
-    [card addSubview:content];
-    [NSLayoutConstraint activateConstraints:@[
-        [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
-        [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
-        [content.topAnchor constraintEqualToAnchor:card.topAnchor constant:16],
-        [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-16]
-    ]];
+    card.hidden = NO;
+    self.subtitleBottomConstraint.active = NO;
+    self.cardBottomConstraint.active = YES;
 
     UIStackView *summary = [[UIStackView alloc] init];
     summary.axis = UILayoutConstraintAxisHorizontal;
@@ -256,9 +275,6 @@ bool isRemovableBundlePath(const char* path);
         [dismiss addTarget:self action:@selector(dismissDetectionCard) forControlEvents:UIControlEventTouchUpInside];
         [content addArrangedSubview:dismiss];
     }
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(toggleDetectionCard)];
-    tap.delegate = self;
-    [card addGestureRecognizer:tap];
     [self sizeDetectionHeader:container width:width];
 }
 
@@ -275,12 +291,6 @@ bool isRemovableBundlePath(const char* path);
                            withHorizontalFittingPriority:UILayoutPriorityRequired
                                  verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
     container.frame = CGRectMake(0, 0, width, ceil(height));
-    UIView *previous = self.tableView.tableHeaderView;
-    if (previous && previous != container) [previous removeFromSuperview];
-    for (UIView *view in self.tableView.subviews) {
-        if (view != container && [view.accessibilityIdentifier isEqualToString:@"RHBlacklistHeader"]) [view removeFromSuperview];
-    }
-    container.accessibilityIdentifier = @"RHBlacklistHeader";
     [container setNeedsLayout];
     [container layoutIfNeeded];
     self.tableView.tableHeaderView = container;
